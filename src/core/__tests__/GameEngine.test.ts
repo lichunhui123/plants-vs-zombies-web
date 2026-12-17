@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { GameEngine } from '../GameEngine';
 import { LAWN_X } from '../../config/constants';
-import { ENDLESS_LEVEL_ID, NIGHT_START_LEVEL_ID } from '../../config/levels';
+import {
+  ENDLESS_LEVEL_ID,
+  NIGHT_START_LEVEL_ID,
+  POOL_START_LEVEL_ID,
+} from '../../config/levels';
 
 describe('GameEngine 核心逻辑', () => {
   it('开局初始化阳光、除草机与网格状态', () => {
@@ -259,5 +263,45 @@ describe('GameEngine 核心逻辑', () => {
     }
 
     expect(engine.sunManager.amount).toBe(sunBefore + 25);
+  });
+
+  it('泳池模式为 6×9 网格，水路需先种荷叶才能叠种陆地植物，且三线射手可三路齐射', () => {
+    const engine = new GameEngine();
+    engine.startLevel(POOL_START_LEVEL_ID);
+
+    expect(engine.grid.rows).toBe(6);
+    expect(engine.mowers.length).toBe(6);
+    expect(engine.grid.isWaterRow(2)).toBe(true);
+    expect(engine.grid.isWaterRow(3)).toBe(true);
+    expect(engine.mowers[2].isAquatic).toBe(true);
+
+    engine.sunManager.amount = 600;
+    engine.cooldowns.peashooter = 0;
+    engine.cooldowns.lilypad = 0;
+    engine.cooldowns.threepeater = 0;
+
+    // 陆地植物不能直接种在水面，荷叶不能种在草地
+    expect(engine.tryPlantAt('peashooter', 2, 2)).toBe(false);
+    expect(engine.tryPlantAt('lilypad', 0, 2)).toBe(false);
+
+    // 先在水路铺设荷叶，再在荷叶上叠种三线射手
+    expect(engine.tryPlantAt('lilypad', 2, 2)).toBe(true);
+    expect(engine.tryPlantAt('threepeater', 2, 2)).toBe(true);
+    expect(engine.grid.getLilyPad(2, 2)?.type).toBe('lilypad');
+    expect(engine.grid.getPlant(2, 2)?.type).toBe('threepeater');
+
+    // 在第 3 行水路刷出一只鸭子救生圈僵尸，触发第 2 行三线射手向 1/2/3 三路齐射
+    const ducky = engine.spawnZombie('ducky', 3);
+    ducky.x = LAWN_X + 5 * 78;
+    expect(ducky.inWater).toBe(true);
+
+    for (let i = 0; i < 15; i++) {
+      engine.update(0.05);
+    }
+
+    const shotRows = new Set(engine.projectiles.map((p) => p.row));
+    expect(shotRows.has(1)).toBe(true);
+    expect(shotRows.has(2)).toBe(true);
+    expect(shotRows.has(3)).toBe(true);
   });
 });

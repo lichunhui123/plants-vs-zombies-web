@@ -1,4 +1,4 @@
-export type ZombieType = 'basic' | 'conehead' | 'buckethead' | 'flag' | 'polevaulter';
+export type ZombieType = 'basic' | 'conehead' | 'buckethead' | 'flag' | 'polevaulter' | 'ducky';
 
 export interface ZombieConfig {
   type: ZombieType;
@@ -8,6 +8,7 @@ export interface ZombieConfig {
   speed: number; // 像素/秒
   runSpeed?: number; // 持杆奔跑速度
   eatDps: number; // 每秒啃食伤害
+  aquaticOnly?: boolean; // 仅水路出没
   accentColor: string;
   summary: string;
   description: string;
@@ -18,6 +19,7 @@ export const ZOMBIE_ORDER: ZombieType[] = [
   'flag',
   'conehead',
   'polevaulter',
+  'ducky',
   'buckethead',
 ];
 
@@ -77,5 +79,17 @@ export const ZOMBIE_CONFIGS: Record<ZombieType, ZombieConfig> = {
     accentColor: '#ab47bc',
     summary: '疾跑并跃过首个植物',
     description: '手持长杆高速冲刺，遇到第一株植物时会优雅撑杆跃过，落地后失去长杆变为常规移速。',
+  },
+  ducky: {
+    type: 'ducky',
+    name: '鸭子救生圈僵尸',
+    bodyHp: 240,
+    armorHp: 180,
+    speed: 16,
+    eatDps: 90,
+    aquaticOnly: true,
+    accentColor: '#fdd835',
+    summary: '泳池专属水生僵尸',
+    description: '套着黄色小鸭救生圈在泳池水路畅游，移动轻快且拥有额外浮力护甲，需用荷叶防线或三线射手拦截。',
   },
 };

@@ -4,14 +4,16 @@ export class LawnMower {
   public readonly row: number;
   public x: number;
   public readonly y: number;
+  public readonly isAquatic: boolean;
   public state: 'idle' | 'active' | 'used' = 'idle';
   public readonly speed = 460;
   public wheelPhase = 0;
 
-  constructor(row: number, y: number) {
+  constructor(row: number, y: number, isAquatic = false) {
     this.row = row;
     this.x = MOWER_IDLE_X;
     this.y = y;
+    this.isAquatic = isAquatic;
   }
 
   public trigger(): void {

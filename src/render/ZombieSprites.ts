@@ -4,12 +4,14 @@ export function drawZombieEntity(ctx: CanvasRenderingContext2D, z: Zombie): void
   ctx.save();
   ctx.translate(z.x, z.y);
 
-  // 1. 地面投影（撑杆跳起跳时留在地面并按高度缩小）
+  // 1. 地面投影（水路改为水波，陆地绘制阴影）
   const shadowScale = Math.max(0.5, 1 - z.jumpHeight / 110);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-  ctx.beginPath();
-  ctx.ellipse(2, 35, 22 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!z.inWater) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(2, 35, 22 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // 撑杆跳空中位移与翻越姿态
   if (z.jumpHeight > 0) {
@@ -23,9 +25,11 @@ export function drawZombieEntity(ctx: CanvasRenderingContext2D, z: Zombie): void
   const walkSwing = z.eating ? 0 : Math.sin(z.walkPhase * strideFreq) * strideAmp;
   const liftFront = z.eating ? 0 : Math.max(0, Math.cos(z.walkPhase * strideFreq)) * 3.5;
   const liftBack = z.eating ? 0 : Math.max(0, -Math.cos(z.walkPhase * strideFreq)) * 3.5;
-  const bodyBob = z.eating
-    ? Math.sin(z.eatPhase) * 2.5
-    : Math.abs(Math.sin(z.walkPhase * strideFreq)) * (isRunning ? 4.5 : 2.8);
+  const bodyBob = z.inWater
+    ? Math.sin(z.walkPhase * 1.4) * 3.2 - 5
+    : z.eating
+      ? Math.sin(z.eatPhase) * 2.5
+      : Math.abs(Math.sin(z.walkPhase * strideFreq)) * (isRunning ? 4.5 : 2.8);
   const lean = z.eating
     ? -0.15 - Math.sin(z.eatPhase) * 0.09
     : isRunning
@@ -45,9 +49,11 @@ export function drawZombieEntity(ctx: CanvasRenderingContext2D, z: Zombie): void
   const pantsDark = chilled ? '#2a3e52' : isVaulter ? '#311b92' : '#263238';
   const shoeColor = chilled ? '#263847' : isVaulter ? '#eceff1' : '#3e2723';
 
-  // 2. 立体双腿与鞋子（先画后腿，再画前腿，形成自然前后层次）
-  drawLeg(ctx, 5, 11, -walkSwing, liftBack, pantsDark, shoeColor, isVaulter);
-  drawLeg(ctx, -4, 11, walkSwing, liftFront, pantsMain, shoeColor, isVaulter);
+  // 2. 立体双腿与鞋子（水路中下半身浸在泳池水下，不绘制陆地双腿）
+  if (!z.inWater) {
+    drawLeg(ctx, 5, 11, -walkSwing, liftBack, pantsDark, shoeColor, isVaulter);
+    drawLeg(ctx, -4, 11, walkSwing, liftFront, pantsMain, shoeColor, isVaulter);
+  }
 
   // 身体上半身容器
   ctx.save();
@@ -85,6 +91,11 @@ export function drawZombieEntity(ctx: CanvasRenderingContext2D, z: Zombie): void
     ? 0.08 + Math.sin(z.eatPhase) * 0.3
     : 0.06 + Math.sin(z.walkPhase * strideFreq) * 0.14;
   drawArm(ctx, 2, -6, frontArmRot, coatMain, skinMain, skinDark, isVaulter, z.hasPole);
+
+  // 7.5 泳池黄色小鸭救生圈与水面波纹
+  if (z.inWater) {
+    drawDuckyFloatie(ctx, z.walkPhase, chilled);
+  }
 
   // 8. 寒冰减速霜晶特效
   if (chilled) {
@@ -670,6 +681,67 @@ function drawMetalBucket(ctx: CanvasRenderingContext2D, armorRatio: number): voi
     ctx.lineTo(-8, -2);
     ctx.stroke();
   }
+
+  ctx.restore();
+}
+
+function drawDuckyFloatie(
+  ctx: CanvasRenderingContext2D,
+  phase: number,
+  chilled: boolean,
+): void {
+  ctx.save();
+  ctx.translate(0, 12);
+
+  // 水面泛白波纹
+  const r = 1 + Math.sin(phase * 2.2) * 0.08;
+  ctx.fillStyle = 'rgba(178, 235, 242, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(0, 9, 28 * r, 8 * r, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 25 * r, 6.5 * r, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 黄色救生圈环身
+  ctx.fillStyle = chilled ? '#b2ebf2' : '#fdd835';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 22, 9.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = chilled ? '#00838f' : '#f57f17';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 救生圈高光条
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 2, 16, 0.25 * Math.PI, 0.75 * Math.PI);
+  ctx.stroke();
+
+  // 前端可爱小鸭头
+  ctx.fillStyle = chilled ? '#e0f7fa' : '#ffeb3b';
+  ctx.beginPath();
+  ctx.arc(-19, -5, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = chilled ? '#00838f' : '#f57f17';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 橙色鸭嘴
+  ctx.fillStyle = '#fb8c00';
+  ctx.beginPath();
+  ctx.ellipse(-26, -4, 4.5, 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 小鸭黑眼睛
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(-21, -7, 1.5, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }

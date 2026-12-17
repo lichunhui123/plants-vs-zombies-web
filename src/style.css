@@ -415,16 +415,34 @@ body.night-mode #game-shell {
   border-color: #4f6399;
 }
 
+body.pool-mode {
+  background: radial-gradient(circle at top, #175c6e 0%, #0c2f3b 100%);
+}
+
+body.pool-mode .hud {
+  background: linear-gradient(180deg, #1b7f96 0%, #125c70 45%, #0c3e4d 100%);
+  border-bottom-color: #082933;
+}
+
+body.pool-mode #game-shell {
+  border-color: #4dd0e1;
+}
+
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .level-pill.night-pill {
   background: rgba(63, 81, 181, 0.22);
   border-color: rgba(121, 134, 203, 0.45);
+}
+
+.level-pill.pool-pill {
+  background: rgba(0, 172, 193, 0.22);
+  border-color: rgba(77, 208, 225, 0.5);
 }
 
 .level-pill {
@@ -488,15 +506,27 @@ body.night-mode #game-shell {
 .primary-btn,
 .secondary-btn,
 .night-btn,
+.pool-btn,
 .endless-btn,
 .ghost-btn {
   border: none;
   border-radius: 10px;
-  padding: 11px 20px;
+  padding: 10px 18px;
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.pool-btn {
+  background: linear-gradient(180deg, #26c6da 0%, #00838f 100%);
+  color: #fff;
+  box-shadow: 0 4px 0 #004d56;
+}
+
+.pool-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
 .night-btn {

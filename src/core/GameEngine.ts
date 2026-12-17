@@ -1,11 +1,9 @@
 import {
   CANVAS_WIDTH,
-  CELL_HEIGHT,
   CELL_WIDTH,
   GRID_ROWS,
   HOUSE_BREACH_X,
   LAWN_X,
-  LAWN_Y,
   MAX_DECK_SIZE,
   MAX_DELTA_TIME,
   ZOMBIE_SPAWN_X,
@@ -113,7 +111,11 @@ export class GameEngine {
       customDeck && customDeck.length > 0
         ? customDeck.slice(0, MAX_DECK_SIZE)
         : level.unlockedPlants.slice(0, MAX_DECK_SIZE);
-    this.grid.clear();
+
+    const rows = level.rows ?? GRID_ROWS;
+    const waterRows = level.waterRows ?? [];
+    this.grid.configure(rows, waterRows);
+
     const isNight = level.theme === 'night';
     this.sunManager.reset(level.initialSun, !isNight);
     this.waveManager.loadLevel(level);
@@ -126,9 +128,9 @@ export class GameEngine {
 
     this.zombies = [];
     this.projectiles = [];
-    this.mowers = Array.from({ length: GRID_ROWS }, (_, row) => {
-      const y = LAWN_Y + row * CELL_HEIGHT + CELL_HEIGHT / 2;
-      return new LawnMower(row, y);
+    this.mowers = Array.from({ length: rows }, (_, row) => {
+      const center = this.grid.cellToCenter(row, 0);
+      return new LawnMower(row, center.y, this.grid.isWaterRow(row));
     });
 
     this.cooldowns = {};
@@ -283,16 +285,23 @@ export class GameEngine {
     this.plantsPlanted++;
     this.selectedPlant = null;
 
-    this.audio.playPlant();
-    this.particles.spawnBurst(pos.x, pos.y + 22, '#6d4c41', 9, 80, 4);
+    if (this.grid.isWaterCell(row, col) && type === 'lilypad') {
+      this.audio.playSplash();
+      this.particles.spawnBurst(pos.x, pos.y + 14, '#80deea', 10, 90, 4);
+    } else {
+      this.audio.playPlant();
+      this.particles.spawnBurst(pos.x, pos.y + 22, '#6d4c41', 9, 80, 4);
+    }
     this.callbacks.onHudSync?.();
     return true;
   }
 
   public spawnZombie(type: ZombieType, row: number): Zombie {
-    const y = LAWN_Y + row * CELL_HEIGHT + CELL_HEIGHT / 2;
+    const clampedRow = Math.max(0, Math.min(this.grid.rows - 1, row));
+    const center = this.grid.cellToCenter(clampedRow, 0);
     const x = ZOMBIE_SPAWN_X + Math.random() * 24;
-    const zombie = new Zombie(this.nextEntityId++, type, row, x, y);
+    const isWater = this.grid.isWaterRow(clampedRow);
+    const zombie = new Zombie(this.nextEntityId++, type, clampedRow, x, center.y, isWater);
     this.zombies.push(zombie);
     return zombie;
   }
@@ -365,6 +374,18 @@ export class GameEngine {
           );
           this.audio.playShoot(kind === 'snow');
         },
+        onShootThreeLanes: (centerRow, x, damage) => {
+          const targetRows = [centerRow - 1, centerRow, centerRow + 1].filter(
+            (r) => r >= 0 && r < this.grid.rows,
+          );
+          for (const r of targetRows) {
+            const laneY = this.grid.cellToCenter(r, 0).y - 10;
+            this.projectiles.push(
+              new Projectile(this.nextEntityId++, r, x, laneY, damage, 'pea', CANVAS_WIDTH + 40),
+            );
+          }
+          this.audio.playShoot(false);
+        },
         onExplodeArea: (row, col, radiusCells, damage, x, y) => {
           this.triggerExplosion(row, col, radiusCells, damage, x, y);
         },
@@ -407,7 +428,7 @@ export class GameEngine {
       });
 
       if (!plant.alive) {
-        this.grid.removePlant(plant.row, plant.col);
+        this.grid.removeSpecificPlant(plant);
       }
     }
 
@@ -499,7 +520,7 @@ export class GameEngine {
         targetPlant.takeDamage(z.effectiveEatDps * dt);
         this.audio.playChomp();
         if (!targetPlant.alive) {
-          this.grid.removePlant(targetPlant.row, targetPlant.col);
+          this.grid.removeSpecificPlant(targetPlant);
           this.particles.spawnBurst(targetPlant.x, targetPlant.y, '#66bb6a', 10, 90, 4);
         }
       } else {
@@ -584,7 +605,8 @@ export class GameEngine {
 
   private spawnInitialGraves(count: number): void {
     const candidates: { row: number; col: number }[] = [];
-    for (let r = 0; r < GRID_ROWS; r++) {
+    for (let r = 0; r < this.grid.rows; r++) {
+      if (this.grid.isWaterRow(r)) continue;
       for (let c = 4; c < 9; c++) {
         candidates.push({ row: r, col: c });
       }
@@ -618,9 +640,9 @@ export class GameEngine {
   }
 
   private findPlantToEat(zombie: Zombie): Plant | null {
-    // 僵尸嘴部略偏左侧，与植物中心距离在范围内即开始啃食
+    // 僵尸嘴部略偏左侧，优先啃食荷叶上的植物，再啃食荷叶
     for (let col = 0; col < 9; col++) {
-      const plant = this.grid.getPlant(zombie.row, col);
+      const plant = this.grid.getTargetPlant(zombie.row, col);
       if (!plant || !plant.alive || plant.type === 'cherrybomb') continue;
       const dx = zombie.x - plant.x;
       if (dx >= -14 && dx <= 38) {
@@ -643,7 +665,7 @@ export class GameEngine {
     this.screenShake = radiusCells > 1 ? 8 : 5;
 
     const maxDx = radiusCells * CELL_WIDTH;
-    const maxDy = radiusCells * CELL_HEIGHT;
+    const maxDy = radiusCells * this.grid.cellHeight;
 
     for (const z of this.zombies) {
       if (!z.alive) continue;

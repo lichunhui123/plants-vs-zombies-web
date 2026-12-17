@@ -1,5 +1,10 @@
 import { MAX_DECK_SIZE, type GameState } from '../config/constants';
-import { ENDLESS_LEVEL_ID, LEVELS, NIGHT_START_LEVEL_ID } from '../config/levels';
+import {
+  ENDLESS_LEVEL_ID,
+  LEVELS,
+  NIGHT_START_LEVEL_ID,
+  POOL_START_LEVEL_ID,
+} from '../config/levels';
 import { PLANT_CONFIGS, PLANT_ORDER, type PlantType } from '../config/plants';
 import { ZOMBIE_CONFIGS, ZOMBIE_ORDER, type ZombieType } from '../config/zombies';
 import type { GameEngine, GameStats } from '../core/GameEngine';
@@ -18,6 +23,7 @@ export class Modals {
   private levelSelectorEl = document.getElementById('level-selector')!;
   private startBtn = document.getElementById('start-btn') as HTMLButtonElement;
   private nightBtn = document.getElementById('night-btn') as HTMLButtonElement;
+  private poolBtn = document.getElementById('pool-btn') as HTMLButtonElement;
   private endlessBtn = document.getElementById('endless-btn') as HTMLButtonElement;
   private endlessRecordEl = document.getElementById('endless-record')!;
   private almanacBtn = document.getElementById('almanac-btn') as HTMLButtonElement;
@@ -78,6 +84,11 @@ export class Modals {
       this.onPrepareLevel(NIGHT_START_LEVEL_ID);
     });
 
+    this.poolBtn.addEventListener('click', () => {
+      this.selectedLevelId = POOL_START_LEVEL_ID;
+      this.onPrepareLevel(POOL_START_LEVEL_ID);
+    });
+
     this.endlessBtn.addEventListener('click', () => {
       this.onPrepareLevel(ENDLESS_LEVEL_ID);
     });
@@ -101,7 +112,9 @@ export class Modals {
       const preferred: PlantType[] =
         level.theme === 'night'
           ? ['sunshroom', 'puffshroom', 'gravebuster', 'wallnut', 'potatomine', 'snowpea', 'repeater', 'cherrybomb']
-          : ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'snowpea', 'repeater', 'chomper', 'cherrybomb'];
+          : level.theme === 'pool'
+            ? ['sunflower', 'lilypad', 'peashooter', 'wallnut', 'snowpea', 'repeater', 'threepeater', 'cherrybomb']
+            : ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'snowpea', 'repeater', 'chomper', 'cherrybomb'];
       this.draftDeck = preferred
         .filter((t) => level.unlockedPlants.includes(t))
         .slice(0, MAX_DECK_SIZE);
@@ -232,19 +245,25 @@ export class Modals {
 
     for (const level of LEVELS) {
       const isNight = level.theme === 'night';
-      // 黑夜第 1 关默认直接开放体验，其余按进度解锁
-      const unlocked = level.id <= unlockedLevel || level.id === NIGHT_START_LEVEL_ID;
+      const isPool = level.theme === 'pool';
+      // 黑夜第 1 关与泳池第 1 关默认直接开放体验，其余按进度解锁
+      const unlocked =
+        level.id <= unlockedLevel ||
+        level.id === NIGHT_START_LEVEL_ID ||
+        level.id === POOL_START_LEVEL_ID;
       const completed = completedLevels.includes(level.id);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'level-pill';
       if (isNight) btn.classList.add('night-pill');
+      if (isPool) btn.classList.add('pool-pill');
       if (this.selectedLevelId === level.id) btn.classList.add('selected');
       if (!unlocked) btn.classList.add('locked');
       if (completed) btn.classList.add('completed');
 
+      const icon = isNight ? '🌙 ' : isPool ? '🏊 ' : '';
       btn.innerHTML = `
-        <span class="level-num">${isNight ? '🌙 ' : ''}${level.name}</span>
+        <span class="level-num">${icon}${level.name}</span>
         <span class="level-sub">${unlocked ? level.subtitle : '未解锁'}</span>
         ${completed ? '<span class="level-check">✓</span>' : ''}
       `;

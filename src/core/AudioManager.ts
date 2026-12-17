@@ -28,6 +28,20 @@ const NIGHT_BASS = [
   130.81, 0, 123.47, 0, 110.0, 0, 123.47, 0,
 ];
 
+// 泳池草坪：明快热带风情 Watery Graves 风格律动（G大调阳光马林巴）
+const POOL_LEAD = [
+  783.99, 0, 659.25, 783.99, 987.77, 0, 880.0, 783.99,
+  659.25, 0, 587.33, 659.25, 783.99, 0, 0, 0,
+  880.0, 0, 783.99, 880.0, 1046.5, 0, 987.77, 880.0,
+  783.99, 659.25, 587.33, 659.25, 783.99, 0, 0, 0,
+];
+const POOL_BASS = [
+  196.0, 0, 293.66, 0, 196.0, 0, 293.66, 0,
+  164.81, 0, 246.94, 0, 196.0, 0, 246.94, 0,
+  220.0, 0, 196.0, 0, 261.63, 0, 196.0, 0,
+  146.83, 0, 220.0, 0, 196.0, 0, 0, 0,
+];
+
 export type AudioBus = 'sfx' | 'bgm';
 
 export class AudioManager {
@@ -176,11 +190,21 @@ export class AudioManager {
   private startBgmLoop(): void {
     if (typeof window === 'undefined') return;
     this.stopBgmTimerOnly();
-    const stepMs = this.bgmTheme === 'night' ? 270 : 215;
+    const stepMs = this.bgmTheme === 'night' ? 270 : this.bgmTheme === 'pool' ? 200 : 215;
     this.bgmTimer = window.setInterval(() => {
       if (this.muted || !this.bgmActive) return;
-      const lead = this.bgmTheme === 'night' ? NIGHT_LEAD : DAY_LEAD;
-      const bass = this.bgmTheme === 'night' ? NIGHT_BASS : DAY_BASS;
+      const lead =
+        this.bgmTheme === 'night'
+          ? NIGHT_LEAD
+          : this.bgmTheme === 'pool'
+            ? POOL_LEAD
+            : DAY_LEAD;
+      const bass =
+        this.bgmTheme === 'night'
+          ? NIGHT_BASS
+          : this.bgmTheme === 'pool'
+            ? POOL_BASS
+            : DAY_BASS;
       const idx = this.bgmStep % lead.length;
       const lFreq = lead[idx];
       const bFreq = bass[idx];
@@ -288,6 +312,13 @@ export class AudioManager {
     this.playTone(155, 68, 0.11, 'sine', 0.2);
     this.playFilteredNoise(0.12, 'bandpass', 650, 1.4, 0.14, 240);
     this.playFilteredNoise(0.08, 'highpass', 1800, 1, 0.06, 900, 0.03);
+  }
+
+  /** 泳池落水清脆水花声 */
+  public playSplash(): void {
+    this.playTone(340, 160, 0.12, 'sine', 0.16);
+    this.playFilteredNoise(0.18, 'bandpass', 1100, 1.2, 0.16, 420);
+    this.playTone(580, 740, 0.09, 'sine', 0.08, 0.05);
   }
 
   /** 铁铲挖土金属声 */

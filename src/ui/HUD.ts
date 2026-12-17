@@ -74,7 +74,7 @@ export class HUD {
     this.hudEl.classList.toggle('hidden', !visible);
     this.bottomBarEl.classList.toggle('hidden', !visible);
     if (!visible) {
-      document.body.classList.remove('night-mode');
+      document.body.classList.remove('night-mode', 'pool-mode');
     }
   }
 
@@ -84,8 +84,11 @@ export class HUD {
 
     const level = this.engine.currentLevel;
     const isNight = level.theme === 'night';
+    const isPool = level.theme === 'pool';
     document.body.classList.toggle('night-mode', isNight);
-    this.levelBadgeEl.textContent = `${isNight ? '🌙 ' : ''}${level.name} · ${level.subtitle}`;
+    document.body.classList.toggle('pool-mode', isPool);
+    const prefix = isNight ? '🌙 ' : isPool ? '🏊 ' : '';
+    this.levelBadgeEl.textContent = `${prefix}${level.name} · ${level.subtitle}`;
 
     // 构建当前出战阵容植物卡牌
     for (const type of this.engine.activeDeck) {

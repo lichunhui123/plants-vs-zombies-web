@@ -1,14 +1,10 @@
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
-  CELL_HEIGHT,
   CELL_WIDTH,
   GRID_COLS,
-  GRID_ROWS,
-  LAWN_HEIGHT,
   LAWN_WIDTH,
   LAWN_X,
-  LAWN_Y,
 } from '../config/constants';
 import type { GameEngine } from '../core/GameEngine';
 import type { SunOrb } from '../core/SunManager';
@@ -24,6 +20,8 @@ export class Renderer {
   private dayBgReady = false;
   private nightBgImage: HTMLImageElement;
   private nightBgReady = false;
+  private poolBgImage: HTMLImageElement;
+  private poolBgReady = false;
 
   constructor(canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d');
@@ -44,6 +42,12 @@ export class Renderer {
       this.nightBgReady = true;
     };
     this.nightBgImage.src = `${baseUrl}assets/lawn-night-bg.jpg`;
+
+    this.poolBgImage = new Image();
+    this.poolBgImage.onload = () => {
+      this.poolBgReady = true;
+    };
+    this.poolBgImage.src = `${baseUrl}assets/lawn-pool-bg.jpg`;
   }
 
   public render(engine: GameEngine, dt: number): void {
@@ -58,23 +62,27 @@ export class Renderer {
       ctx.translate(dx, dy);
     }
 
-    const isNight = engine.currentLevel.theme === 'night';
-    this.drawBackground(ctx, isNight);
+    const theme = engine.currentLevel.theme ?? 'day';
+    this.drawBackground(ctx, engine, theme);
     this.drawHoverFeedback(ctx, engine);
 
-    // 按行由上到下分层绘制（实现自然景深遮挡）
-    for (let row = 0; row < GRID_ROWS; row++) {
-      // 除草机
+    // 按行由上到下分层绘制（实现自然景深遮挡，兼容 5 行与 6 行泳池）
+    for (let row = 0; row < engine.grid.rows; row++) {
+      // 除草机 / 泳池清洁车
       const mower = engine.mowers[row];
       if (mower && mower.state !== 'used') {
         this.drawMower(ctx, mower);
       }
 
-      // 该行墓碑与植物
+      // 该行墓碑、荷叶底座与上层植物
       for (let col = 0; col < GRID_COLS; col++) {
         if (engine.grid.hasGrave(row, col)) {
           const center = engine.grid.cellToCenter(row, col);
           this.drawGrave(ctx, center.x, center.y);
+        }
+        const pad = engine.grid.getLilyPad(row, col);
+        if (pad) {
+          drawPlantEntity(ctx, pad);
         }
         const plant = engine.grid.getPlant(row, col);
         if (plant) {
@@ -122,36 +130,61 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawBackground(ctx: CanvasRenderingContext2D, isNight: boolean): void {
-    const activeBg = isNight ? this.nightBgImage : this.dayBgImage;
-    const activeReady = isNight ? this.nightBgReady : this.dayBgReady;
+  private drawBackground(
+    ctx: CanvasRenderingContext2D,
+    engine: GameEngine,
+    theme: 'day' | 'night' | 'pool',
+  ): void {
+    const isNight = theme === 'night';
+    const isPool = theme === 'pool';
+    const activeBg = isNight
+      ? this.nightBgImage
+      : isPool
+        ? this.poolBgImage
+        : this.dayBgImage;
+    const activeReady = isNight
+      ? this.nightBgReady
+      : isPool
+        ? this.poolBgReady
+        : this.dayBgReady;
+
+    const { rows, lawnY, cellHeight, lawnHeight } = engine.grid;
 
     if (activeReady) {
       ctx.drawImage(activeBg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // 叠加柔和的 5x9 战术网格，确保种植落点清晰可辨
-      for (let r = 0; r < GRID_ROWS; r++) {
+      // 叠加柔和战术网格，确保种植落点清晰可辨
+      for (let r = 0; r < rows; r++) {
+        const water = engine.grid.isWaterRow(r);
         for (let c = 0; c < GRID_COLS; c++) {
           const x = LAWN_X + c * CELL_WIDTH;
-          const y = LAWN_Y + r * CELL_HEIGHT;
+          const y = lawnY + r * cellHeight;
           const isEven = (r + c) % 2 === 0;
-          ctx.fillStyle = isNight
-            ? isEven
-              ? 'rgba(180, 210, 255, 0.05)'
-              : 'rgba(10, 18, 45, 0.11)'
-            : isEven
-              ? 'rgba(255, 255, 255, 0.06)'
-              : 'rgba(0, 40, 0, 0.08)';
-          ctx.fillRect(x, y, CELL_WIDTH, CELL_HEIGHT);
+          if (water) {
+            ctx.fillStyle = isEven
+              ? 'rgba(178, 235, 242, 0.08)'
+              : 'rgba(0, 96, 100, 0.09)';
+          } else {
+            ctx.fillStyle = isNight
+              ? isEven
+                ? 'rgba(180, 210, 255, 0.05)'
+                : 'rgba(10, 18, 45, 0.11)'
+              : isEven
+                ? 'rgba(255, 255, 255, 0.06)'
+                : 'rgba(0, 40, 0, 0.08)';
+          }
+          ctx.fillRect(x, y, CELL_WIDTH, cellHeight);
         }
       }
       ctx.strokeStyle = isNight
         ? 'rgba(144, 202, 249, 0.2)'
-        : 'rgba(255, 255, 255, 0.16)';
+        : isPool
+          ? 'rgba(178, 235, 242, 0.28)'
+          : 'rgba(255, 255, 255, 0.16)';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(LAWN_X, LAWN_Y, LAWN_WIDTH, LAWN_HEIGHT);
+      ctx.strokeRect(LAWN_X, lawnY, LAWN_WIDTH, lawnHeight);
     } else {
-      // 矢量兜底背景（支持昼/夜配色）
+      // 矢量兜底背景（支持昼/夜/泳池配色）
       const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
       if (isNight) {
         bgGrad.addColorStop(0, '#131d3b');
@@ -166,29 +199,56 @@ export class Renderer {
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
       ctx.fillStyle = isNight ? '#546070' : '#c4b49a';
-      ctx.fillRect(0, LAWN_Y - 8, LAWN_X, LAWN_HEIGHT + 16);
+      ctx.fillRect(0, lawnY - 8, LAWN_X, lawnHeight + 16);
       ctx.fillStyle = isNight ? '#343d4d' : '#7b6852';
-      ctx.fillRect(LAWN_X + LAWN_WIDTH, LAWN_Y - 6, CANVAS_WIDTH - (LAWN_X + LAWN_WIDTH), LAWN_HEIGHT + 12);
+      ctx.fillRect(LAWN_X + LAWN_WIDTH, lawnY - 6, CANVAS_WIDTH - (LAWN_X + LAWN_WIDTH), lawnHeight + 12);
 
-      for (let r = 0; r < GRID_ROWS; r++) {
+      for (let r = 0; r < rows; r++) {
+        const water = engine.grid.isWaterRow(r);
         for (let c = 0; c < GRID_COLS; c++) {
           const x = LAWN_X + c * CELL_WIDTH;
-          const y = LAWN_Y + r * CELL_HEIGHT;
+          const y = lawnY + r * cellHeight;
           const isEven = (r + c) % 2 === 0;
-          ctx.fillStyle = isNight
-            ? isEven
-              ? '#2e5753'
-              : '#244744'
-            : isEven
-              ? '#7bc652'
-              : '#68b343';
-          ctx.fillRect(x, y, CELL_WIDTH, CELL_HEIGHT);
+          if (water) {
+            ctx.fillStyle = isEven ? '#29b6f6' : '#039be5';
+          } else {
+            ctx.fillStyle = isNight
+              ? isEven
+                ? '#2e5753'
+                : '#244744'
+              : isEven
+                ? '#7bc652'
+                : '#68b343';
+          }
+          ctx.fillRect(x, y, CELL_WIDTH, cellHeight);
         }
       }
 
       ctx.strokeStyle = isNight ? '#1b3536' : '#2d5a27';
       ctx.lineWidth = 4;
-      ctx.strokeRect(LAWN_X, LAWN_Y, LAWN_WIDTH, LAWN_HEIGHT);
+      ctx.strokeRect(LAWN_X, lawnY, LAWN_WIDTH, lawnHeight);
+    }
+
+    // 泳池水面波光粼粼动效
+    if (isPool) {
+      ctx.save();
+      for (let r = 0; r < rows; r++) {
+        if (!engine.grid.isWaterRow(r)) continue;
+        const baseY = lawnY + r * cellHeight;
+        for (let i = 0; i < 6; i++) {
+          const sx =
+            LAWN_X +
+            ((i * 124 + this.animClock * (18 + (r % 2) * 8)) % (LAWN_WIDTH - 40)) +
+            16;
+          const sy = baseY + 18 + ((i * 17) % (cellHeight - 28));
+          const alpha = 0.25 + Math.sin(this.animClock * 3 + i * 1.5) * 0.16;
+          ctx.fillStyle = `rgba(224, 247, 250, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 16, 2.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     // 氛围微光：白天阳光微尘 / 黑夜萤火虫
@@ -196,7 +256,7 @@ export class Renderer {
     const moteCount = isNight ? 14 : 8;
     for (let i = 0; i < moteCount; i++) {
       const px = ((i * 117 + this.animClock * (isNight ? 14 : 10 + i * 1.5)) % LAWN_WIDTH) + LAWN_X;
-      const py = LAWN_Y + 35 + ((i * 61 + Math.sin(this.animClock * (isNight ? 1.5 : 0.9) + i) * 32) % (LAWN_HEIGHT - 55));
+      const py = lawnY + 35 + ((i * 61 + Math.sin(this.animClock * (isNight ? 1.5 : 0.9) + i) * 32) % (lawnHeight - 55));
       const alpha = isNight
         ? 0.35 + Math.sin(this.animClock * 3.5 + i * 2.1) * 0.3
         : 0.16 + Math.sin(this.animClock * 2.2 + i * 1.7) * 0.1;
@@ -213,28 +273,28 @@ export class Renderer {
   private drawHoverFeedback(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
     if (engine.state !== 'PLAYING' || !engine.hoverCell) return;
     const { row, col } = engine.hoverCell;
+    const { lawnY, cellHeight, lawnHeight } = engine.grid;
     const x = LAWN_X + col * CELL_WIDTH;
-    const y = LAWN_Y + row * CELL_HEIGHT;
+    const y = lawnY + row * cellHeight;
 
     if (engine.shovelActive) {
-      const hasPlant = engine.grid.getPlant(row, col) !== null;
+      const hasPlant = engine.grid.getTargetPlant(row, col) !== null;
       ctx.fillStyle = hasPlant ? 'rgba(239, 83, 80, 0.35)' : 'rgba(255, 255, 255, 0.14)';
-      ctx.fillRect(x, y, CELL_WIDTH, CELL_HEIGHT);
+      ctx.fillRect(x, y, CELL_WIDTH, cellHeight);
       ctx.strokeStyle = hasPlant ? '#ff5252' : 'rgba(255,255,255,0.4)';
       ctx.lineWidth = 3;
-      ctx.strokeRect(x + 2, y + 2, CELL_WIDTH - 4, CELL_HEIGHT - 4);
+      ctx.strokeRect(x + 2, y + 2, CELL_WIDTH - 4, cellHeight - 4);
       return;
     }
 
     if (engine.selectedPlant) {
       const canPlace = engine.grid.canPlace(row, col, engine.selectedPlant);
-      // 行列淡高亮辅助瞄准
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.fillRect(LAWN_X, y, LAWN_WIDTH, CELL_HEIGHT);
-      ctx.fillRect(x, LAWN_Y, CELL_WIDTH, LAWN_HEIGHT);
+      ctx.fillRect(LAWN_X, y, LAWN_WIDTH, cellHeight);
+      ctx.fillRect(x, lawnY, CELL_WIDTH, lawnHeight);
 
       ctx.fillStyle = canPlace ? 'rgba(255, 241, 118, 0.28)' : 'rgba(239, 83, 80, 0.32)';
-      ctx.fillRect(x, y, CELL_WIDTH, CELL_HEIGHT);
+      ctx.fillRect(x, y, CELL_WIDTH, cellHeight);
 
       if (canPlace) {
         const center = engine.grid.cellToCenter(row, col);
@@ -245,7 +305,7 @@ export class Renderer {
     } else {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(x + 2, y + 2, CELL_WIDTH - 4, CELL_HEIGHT - 4);
+      ctx.strokeRect(x + 2, y + 2, CELL_WIDTH - 4, cellHeight - 4);
     }
   }
 
@@ -352,37 +412,58 @@ export class Renderer {
     ctx.save();
     ctx.translate(mower.x, mower.y + 8);
 
-    // 把手
-    ctx.strokeStyle = '#cfd8dc';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-16, -4);
-    ctx.lineTo(-28, -22);
-    ctx.stroke();
+    if (mower.isAquatic) {
+      // 泳池清洁车（蓝白流线艇身）
+      ctx.fillStyle = '#0288d1';
+      ctx.beginPath();
+      ctx.roundRect(-20, -9, 36, 17, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#01579b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
-    // 红色机身
-    ctx.fillStyle = '#e53935';
-    ctx.beginPath();
-    ctx.roundRect(-20, -10, 36, 18, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#8e0000';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+      ctx.fillStyle = '#e1f5fe';
+      ctx.beginPath();
+      ctx.roundRect(-10, -14, 18, 9, 4);
+      ctx.fill();
 
-    // 引擎盖
-    ctx.fillStyle = '#455a64';
-    ctx.fillRect(-8, -16, 16, 8);
+      ctx.fillStyle = '#ffca28';
+      ctx.beginPath();
+      ctx.arc(14, -1, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // 把手
+      ctx.strokeStyle = '#cfd8dc';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-16, -4);
+      ctx.lineTo(-28, -22);
+      ctx.stroke();
+
+      // 红色机身
+      ctx.fillStyle = '#e53935';
+      ctx.beginPath();
+      ctx.roundRect(-20, -10, 36, 18, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#8e0000';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 引擎盖
+      ctx.fillStyle = '#455a64';
+      ctx.fillRect(-8, -16, 16, 8);
+    }
 
     // 轮子
     const wheelOffsets = [-12, 10];
     for (const wx of wheelOffsets) {
       ctx.fillStyle = '#263238';
       ctx.beginPath();
-      ctx.arc(wx, 10, 7, 0, Math.PI * 2);
+      ctx.arc(wx, 10, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#eceff1';
       ctx.beginPath();
-      ctx.arc(wx, 10, 2.5, 0, Math.PI * 2);
+      ctx.arc(wx, 10, 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
 

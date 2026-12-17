@@ -7,13 +7,15 @@ export interface WaveSpawn {
   row?: number; // 不指定则随机行 (0-4)
 }
 
-export type LevelTheme = 'day' | 'night';
+export type LevelTheme = 'day' | 'night' | 'pool';
 
 export interface LevelConfig {
   id: number;
   name: string;
   subtitle: string;
   theme?: LevelTheme;
+  rows?: number; // 默认 5 行，泳池模式 6 行
+  waterRows?: number[]; // 水路行索引（如 [2, 3]）
   graveCount?: number; // 黑夜关卡初始墓碑数
   initialSun: number;
   unlockedPlants: PlantType[];
@@ -24,6 +26,7 @@ export interface LevelConfig {
 
 export const ENDLESS_LEVEL_ID = 99;
 export const NIGHT_START_LEVEL_ID = 6;
+export const POOL_START_LEVEL_ID = 8;
 
 export const LEVELS: LevelConfig[] = [
   {
@@ -307,6 +310,95 @@ export const LEVELS: LevelConfig[] = [
       { time: 110, type: 'conehead', row: 4 },
       { time: 113, type: 'buckethead', row: 2 },
       { time: 116, type: 'conehead' },
+    ],
+  },
+  {
+    id: 8,
+    name: '泳 1 关',
+    subtitle: '碧波后院',
+    theme: 'pool',
+    rows: 6,
+    waterRows: [2, 3],
+    initialSun: 200,
+    unlockedPlants: [
+      'sunflower',
+      'lilypad',
+      'peashooter',
+      'wallnut',
+      'snowpea',
+      'repeater',
+      'threepeater',
+      'cherrybomb',
+    ],
+    hugeWaveTimes: [68],
+    spawns: [
+      { time: 9, type: 'basic', row: 1 },
+      { time: 19, type: 'ducky', row: 2 },
+      { time: 28, type: 'basic', row: 4 },
+      { time: 36, type: 'ducky', row: 3 },
+      { time: 43, type: 'conehead', row: 0 },
+      { time: 50, type: 'ducky', row: 2 },
+      { time: 57, type: 'conehead', row: 5 },
+      // 泳池一大波
+      { time: 70, type: 'flag', row: 2 },
+      { time: 72, type: 'ducky', row: 3 },
+      { time: 73, type: 'conehead', row: 1 },
+      { time: 75, type: 'ducky', row: 2 },
+      { time: 77, type: 'basic', row: 4 },
+      { time: 80, type: 'conehead', row: 0 },
+      { time: 82, type: 'ducky', row: 3 },
+    ],
+  },
+  {
+    id: 9,
+    name: '泳 2 关',
+    subtitle: '泳池决战',
+    theme: 'pool',
+    rows: 6,
+    waterRows: [2, 3],
+    initialSun: 225,
+    unlockedPlants: [
+      'sunflower',
+      'lilypad',
+      'peashooter',
+      'wallnut',
+      'potatomine',
+      'snowpea',
+      'repeater',
+      'threepeater',
+      'chomper',
+      'cherrybomb',
+    ],
+    hugeWaveTimes: [56, 104],
+    spawns: [
+      { time: 8, type: 'basic', row: 0 },
+      { time: 15, type: 'ducky', row: 2 },
+      { time: 22, type: 'conehead', row: 4 },
+      { time: 29, type: 'ducky', row: 3 },
+      { time: 35, type: 'polevaulter', row: 1 },
+      { time: 42, type: 'buckethead', row: 5 },
+      { time: 48, type: 'ducky', row: 2 },
+      // 第一大波
+      { time: 58, type: 'flag', row: 3 },
+      { time: 60, type: 'ducky', row: 2 },
+      { time: 61, type: 'conehead', row: 0 },
+      { time: 63, type: 'polevaulter', row: 4 },
+      { time: 65, type: 'ducky', row: 3 },
+      { time: 68, type: 'buckethead', row: 1 },
+      // 中段压迫
+      { time: 78, type: 'ducky', row: 2 },
+      { time: 83, type: 'buckethead', row: 5 },
+      { time: 88, type: 'ducky', row: 3 },
+      { time: 94, type: 'polevaulter', row: 0 },
+      // 最终大波
+      { time: 106, type: 'flag', row: 2 },
+      { time: 108, type: 'ducky', row: 2 },
+      { time: 109, type: 'ducky', row: 3 },
+      { time: 111, type: 'buckethead', row: 1 },
+      { time: 112, type: 'buckethead', row: 4 },
+      { time: 114, type: 'polevaulter', row: 0 },
+      { time: 115, type: 'conehead', row: 5 },
+      { time: 118, type: 'ducky', row: 3 },
     ],
   },
 ];

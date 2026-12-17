@@ -73,12 +73,29 @@ export class WaveManager {
       this.elapsed >= this.sortedSpawns[this.nextSpawnIndex].time
     ) {
       const entry = this.sortedSpawns[this.nextSpawnIndex++];
-      const row =
-        entry.row !== undefined
-          ? entry.row
-          : Math.floor(Math.random() * GRID_ROWS);
+      const row = this.resolveRow(entry.type, entry.row);
       onSpawn({ type: entry.type, row });
     }
+  }
+
+  private resolveRow(type: ZombieType, explicitRow?: number): number {
+    const totalRows = this.level.rows ?? GRID_ROWS;
+    if (explicitRow !== undefined && explicitRow >= 0 && explicitRow < totalRows) {
+      return explicitRow;
+    }
+    const waterRows = this.level.waterRows ?? [];
+    if (type === 'ducky' && waterRows.length > 0) {
+      return waterRows[Math.floor(Math.random() * waterRows.length)];
+    }
+    if (type === 'polevaulter' && waterRows.length > 0) {
+      const landRows = Array.from({ length: totalRows }, (_, i) => i).filter(
+        (r) => !waterRows.includes(r),
+      );
+      if (landRows.length > 0) {
+        return landRows[Math.floor(Math.random() * landRows.length)];
+      }
+    }
+    return Math.floor(Math.random() * totalRows);
   }
 
   private updateEndless(

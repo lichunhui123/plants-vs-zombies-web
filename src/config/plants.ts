@@ -9,7 +9,9 @@ export type PlantType =
   | 'chomper'
   | 'puffshroom'
   | 'sunshroom'
-  | 'gravebuster';
+  | 'gravebuster'
+  | 'lilypad'
+  | 'threepeater';
 
 export interface PlantConfig {
   type: PlantType;
@@ -26,6 +28,7 @@ export interface PlantConfig {
   fuseTime?: number; // 樱桃炸弹引爆时间
   chewTime?: number; // 食人花消化时间
   bustTime?: number; // 墓碑吞噬者清除耗时
+  aquatic?: boolean; // 仅可种在水路
   shortcut: string;
   accentColor: string;
   summary: string;
@@ -36,12 +39,14 @@ export const PLANT_ORDER: PlantType[] = [
   'sunflower',
   'sunshroom',
   'puffshroom',
+  'lilypad',
   'gravebuster',
   'peashooter',
   'wallnut',
   'potatomine',
   'snowpea',
   'repeater',
+  'threepeater',
   'chomper',
   'cherrybomb',
 ];
@@ -185,5 +190,30 @@ export const PLANT_CONFIGS: Record<PlantType, PlantConfig> = {
     accentColor: '#6d5e53',
     summary: '清除黑夜草坪墓碑',
     description: '只能种植在墓碑上！用 4.2 秒将墓碑彻底啃碎清除，腾出草坪空间并阻止大波尸潮从墓碑钻出。',
+  },
+  lilypad: {
+    type: 'lilypad',
+    name: '荷叶',
+    cost: 25,
+    cooldown: 5.5,
+    hp: 300,
+    aquatic: true,
+    shortcut: 'L',
+    accentColor: '#26a69a',
+    summary: '水路种植底座',
+    description: '泳池模式必备！只能放置在水面上，铺设后即可在荷叶上方种植任意陆地植物。',
+  },
+  threepeater: {
+    type: 'threepeater',
+    name: '三线射手',
+    cost: 325,
+    cooldown: 7.5,
+    hp: 300,
+    attackInterval: 1.5,
+    damage: 22,
+    shortcut: 'T',
+    accentColor: '#43a047',
+    summary: '同时向三行发射豌豆',
+    description: '泳池防线核心主力！当自身及上下相邻三行任意一路出现僵尸时，同时向三条战线齐射豌豆。',
   },
 };

@@ -82,6 +82,12 @@ export function drawPlantSprite(
     case 'gravebuster':
       drawGraveBuster(ctx, age, opts?.bustProgress ?? 0);
       break;
+    case 'lilypad':
+      drawLilyPad(ctx, age);
+      break;
+    case 'threepeater':
+      drawThreepeater(ctx, age, sway, bob, recoil);
+      break;
   }
 
   // 受击泛白提示
@@ -764,4 +770,118 @@ function drawGraveBuster(
     ctx.fillStyle = '#ffb300';
     ctx.fillRect(-20, -38, 40 * bustProgress, 5);
   }
+}
+
+function drawLilyPad(ctx: CanvasRenderingContext2D, age: number): void {
+  ctx.save();
+  const floatY = Math.sin(age * 2.8) * 1.8;
+  ctx.translate(0, 14 + floatY);
+
+  // 水波光环
+  const ripple = 1 + Math.sin(age * 3.2) * 0.06;
+  ctx.strokeStyle = 'rgba(224, 247, 250, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 30 * ripple, 12 * ripple, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 碧绿大荷叶（右侧经典 V 形缺口）
+  ctx.fillStyle = '#2e9e68';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.ellipse(0, 0, 27, 13, 0, 0.28, Math.PI * 2 - 0.28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#1b5e3a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 叶脉
+  ctx.strokeStyle = 'rgba(165, 245, 200, 0.45)';
+  ctx.lineWidth = 1.4;
+  for (const ang of [-2.4, -1.5, -0.7, 0.8, 1.8, 2.6]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(ang) * 20, Math.sin(ang) * 9);
+    ctx.stroke();
+  }
+
+  // 可爱小眼睛
+  ctx.fillStyle = '#1b3a28';
+  ctx.beginPath();
+  ctx.arc(-6, -2, 2, 0, Math.PI * 2);
+  ctx.arc(3, -2, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawThreepeater(
+  ctx: CanvasRenderingContext2D,
+  age: number,
+  sway: number,
+  bob: number,
+  recoil: number,
+): void {
+  // 三叉茎干
+  ctx.strokeStyle = '#2e7d32';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  const heads = [
+    { hx: -2, hy: -26 },
+    { hx: 6, hy: -10 },
+    { hx: -4, hy: 6 },
+  ];
+  for (const h of heads) {
+    ctx.beginPath();
+    ctx.moveTo(0, 26);
+    ctx.quadraticCurveTo(-8, 10, h.hx, h.hy);
+    ctx.stroke();
+  }
+
+  // 底部双叶
+  ctx.fillStyle = '#43a047';
+  ctx.beginPath();
+  ctx.ellipse(-13, 25, 12, 5, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(13, 25, 12, 5, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 三个豌豆头
+  heads.forEach((h, idx) => {
+    ctx.save();
+    const headBob = Math.sin(age * 3.5 + idx * 1.4) * 1.6;
+    ctx.translate(h.hx - recoil * 4, h.hy + bob * 0.4 + headBob);
+    ctx.rotate(sway * 0.7);
+
+    ctx.fillStyle = '#53c64c';
+    ctx.beginPath();
+    ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#1b5e20';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // 发射口
+    ctx.fillStyle = '#53c64c';
+    ctx.beginPath();
+    ctx.roundRect(5, -5.5, 12, 10.5, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1b5e20';
+    ctx.beginPath();
+    ctx.ellipse(17, -0.3, 3.2, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 眼睛
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(3, -3.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(3.8, -4.2, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  });
 }

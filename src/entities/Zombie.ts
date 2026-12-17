@@ -19,6 +19,7 @@ export class Zombie {
   public hitFlash = 0;
   public walkPhase = Math.random() * Math.PI * 2;
   public eatPhase = 0;
+  public inWater = false;
 
   // 撑杆跳专属状态
   public hasPole = false;
@@ -28,13 +29,21 @@ export class Zombie {
   public vaultTargetX = 0;
   public jumpHeight = 0;
 
-  constructor(id: number, type: ZombieType, row: number, x: number, y: number) {
+  constructor(
+    id: number,
+    type: ZombieType,
+    row: number,
+    x: number,
+    y: number,
+    inWater = false,
+  ) {
     this.id = id;
     this.type = type;
     this.config = ZOMBIE_CONFIGS[type];
     this.row = row;
     this.x = x;
     this.y = y;
+    this.inWater = inWater || type === 'ducky';
     this.bodyHp = this.config.bodyHp;
     this.maxBodyHp = this.config.bodyHp;
     this.armorHp = this.config.armorHp;

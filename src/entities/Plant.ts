@@ -12,6 +12,7 @@ export interface PlantActionCallbacks {
     kind: ProjectileKind,
     maxX?: number,
   ) => void;
+  onShootThreeLanes: (centerRow: number, x: number, damage: number) => void;
   onExplodeArea: (row: number, col: number, radiusCells: number, damage: number, x: number, y: number) => void;
   onClearGrave: (row: number, col: number, x: number, y: number) => void;
   hasZombieInRowAhead: (row: number, x: number, maxRangePx?: number) => boolean;
@@ -70,7 +71,8 @@ export class Plant {
       type === 'peashooter' ||
       type === 'snowpea' ||
       type === 'repeater' ||
-      type === 'puffshroom'
+      type === 'puffshroom' ||
+      type === 'threepeater'
     ) {
       this.actionTimer = 0.4;
     } else if (type === 'potatomine') {
@@ -182,6 +184,24 @@ export class Plant {
         }
         break;
       }
+
+      case 'threepeater': {
+        this.actionTimer -= dt;
+        const hasTarget =
+          cb.hasZombieInRowAhead(this.row - 1, this.x - 10) ||
+          cb.hasZombieInRowAhead(this.row, this.x - 10) ||
+          cb.hasZombieInRowAhead(this.row + 1, this.x - 10);
+        if (this.actionTimer <= 0 && hasTarget) {
+          cb.onShootThreeLanes(this.row, this.x + 22, this.config.damage ?? 22);
+          this.actionTimer = this.config.attackInterval ?? 1.5;
+          this.recoil = 1;
+        }
+        break;
+      }
+
+      case 'lilypad':
+        // 水路承托底座，无主动行为
+        break;
 
       case 'potatomine': {
         if (!this.armed) {
