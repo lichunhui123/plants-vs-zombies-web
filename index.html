@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#1e381b" />
+    <title>植物大战僵尸 - Plants vs. Zombies</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 游戏主舞台容器 -->
+      <div id="game-shell">
+        <!-- 顶部 HUD 工具栏 -->
+        <header id="hud" class="hud hidden">
+          <div class="seed-bank">
+            <div class="sun-bank" title="当前阳光">
+              <div class="sun-icon"></div>
+              <span id="sun-count">150</span>
+            </div>
+            <div id="plant-cards" class="plant-cards"></div>
+          </div>
+
+          <div class="hud-tools">
+            <button id="shovel-btn" class="tool-btn shovel-btn" title="铲子 (快捷键 S / 右键取消)">
+              <span class="tool-emoji">⛏️</span>
+              <span class="tool-label">铲子</span>
+            </button>
+            <button id="auto-sun-btn" class="tool-btn" title="自动收集阳光开关">🧲</button>
+            <button id="speed-btn" class="tool-btn" title="切换游戏倍速">1x</button>
+            <button id="mute-btn" class="tool-btn" title="开关音效与背景音乐">🔊</button>
+            <button id="fullscreen-btn" class="tool-btn" title="切换全屏">⛶</button>
+            <button id="pause-btn" class="tool-btn" title="暂停游戏 (空格)">⏸️</button>
+          </div>
+        </header>
+
+        <!-- 画布区域 -->
+        <div id="canvas-wrapper">
+          <canvas id="game-canvas" width="1020" height="600"></canvas>
+
+          <!-- 波次横幅提示 -->
+          <div id="wave-banner" class="wave-banner hidden"></div>
+
+          <!-- 左下角关卡标签与右下角波次进度条 -->
+          <div id="bottom-bar" class="bottom-bar hidden">
+            <div id="level-badge" class="level-badge">第 1 关 · 初入草坪</div>
+            <div class="progress-panel">
+              <span class="progress-label">波次进度</span>
+              <div class="progress-track">
+                <div id="wave-progress-fill" class="progress-fill"></div>
+                <div id="wave-flags" class="wave-flags"></div>
+                <div id="wave-head" class="wave-head">🧟</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 主菜单覆盖层 -->
+          <div id="menu-overlay" class="overlay">
+            <div class="menu-card">
+              <div class="title-badge">HTML5 CANVAS EDITION</div>
+              <h1 class="game-title">植物大战僵尸</h1>
+              <p class="game-subtitle">经典 5×9 草坪塔防 · 收集阳光，守护你的后院！</p>
+
+              <div class="level-grid-wrapper">
+                <div class="section-label">选择关卡</div>
+                <div id="level-selector" class="level-grid"></div>
+              </div>
+
+              <div class="menu-actions">
+                <button id="start-btn" class="primary-btn">开始冒险</button>
+                <button id="night-btn" class="night-btn">🌙 黑夜模式</button>
+                <button id="endless-btn" class="endless-btn">🔥 无尽生存</button>
+                <button id="almanac-btn" class="secondary-btn">图鉴手册</button>
+                <button id="leaderboard-btn" class="ghost-btn">🏆 战绩榜</button>
+              </div>
+
+              <div id="endless-record" class="endless-record"></div>
+
+              <div class="controls-hint">
+                操作提示：点击阳光收集 · 快捷键 <code>1-9 / 0 / G</code> 选卡 · <code>S</code> 铲子 · 右键取消 · <code>Space</code> 暂停
+              </div>
+            </div>
+          </div>
+
+          <!-- 暂停弹窗 -->
+          <div id="pause-overlay" class="overlay hidden">
+            <div class="modal-card">
+              <h2>游戏已暂停</h2>
+              <p class="modal-desc">休息一下，僵尸们正在原地待命。</p>
+
+              <div class="audio-settings">
+                <label class="volume-row" for="sfx-volume-slider">
+                  <span>🔊 音效音量</span>
+                  <input id="sfx-volume-slider" type="range" min="0" max="100" value="100" />
+                  <strong id="sfx-volume-val">100%</strong>
+                </label>
+                <label class="volume-row" for="bgm-volume-slider">
+                  <span>🎵 背景音乐</span>
+                  <input id="bgm-volume-slider" type="range" min="0" max="100" value="70" />
+                  <strong id="bgm-volume-val">70%</strong>
+                </label>
+              </div>
+
+              <div class="modal-actions">
+                <button id="resume-btn" class="primary-btn">继续战斗</button>
+                <button id="restart-from-pause-btn" class="secondary-btn">重新本关</button>
+                <button id="menu-from-pause-btn" class="ghost-btn">返回主菜单</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 胜利/失败结算弹窗 -->
+          <div id="result-overlay" class="overlay hidden">
+            <div class="modal-card result-card">
+              <div id="result-icon" class="result-icon">🏆</div>
+              <h2 id="result-title">关卡胜利！</h2>
+              <p id="result-desc" class="modal-desc"></p>
+              <div id="result-stats" class="result-stats"></div>
+              <div class="modal-actions">
+                <button id="next-level-btn" class="primary-btn">下一关</button>
+                <button id="retry-btn" class="secondary-btn">再玩一次</button>
+                <button id="menu-from-result-btn" class="ghost-btn">返回主菜单</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 图鉴弹窗 -->
+          <div id="almanac-overlay" class="overlay hidden">
+            <div class="modal-card almanac-card">
+              <div class="almanac-header">
+                <h2>图鉴手册</h2>
+                <button id="close-almanac-btn" class="close-btn">✕</button>
+              </div>
+              <div class="almanac-tabs">
+                <button id="tab-plants" class="tab-btn active">🌱 植物 (11)</button>
+                <button id="tab-zombies" class="tab-btn">🧟 僵尸 (5)</button>
+              </div>
+              <div id="almanac-list" class="almanac-list"></div>
+            </div>
+          </div>
+
+          <!-- 开局自选植物卡槽（选卡准备阶段） -->
+          <div id="seed-select-overlay" class="overlay hidden">
+            <div class="modal-card seed-select-card">
+              <div class="almanac-header">
+                <div>
+                  <h2 id="seed-select-title">选择出战植物阵容</h2>
+                  <p id="seed-select-sub" class="seed-select-sub">从全部可用植物中自由挑选最多 8 张卡牌出战</p>
+                </div>
+                <span id="seed-select-count" class="deck-counter">0 / 8</span>
+              </div>
+
+              <div class="section-label">已选出战卡槽（点击可移除）</div>
+              <div id="selected-deck-bar" class="selected-deck-bar"></div>
+
+              <div class="section-label">可选植物仓库（点击加入阵容）</div>
+              <div id="seed-pool-grid" class="seed-pool-grid"></div>
+
+              <div class="modal-actions">
+                <button id="confirm-deck-btn" class="primary-btn">开始战斗！</button>
+                <button id="recommend-deck-btn" class="secondary-btn">一键推荐阵容</button>
+                <button id="cancel-deck-btn" class="ghost-btn">返回主菜单</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 战绩排行榜弹窗 -->
+          <div id="leaderboard-overlay" class="overlay hidden">
+            <div class="modal-card almanac-card">
+              <div class="almanac-header">
+                <h2>🏆 本地战绩排行榜</h2>
+                <button id="close-leaderboard-btn" class="close-btn">✕</button>
+              </div>
+              <div id="leaderboard-list" class="leaderboard-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 移动端竖屏横屏引导提示 -->
+    <div id="rotate-overlay" class="rotate-overlay">
+      <div class="rotate-card">
+        <div class="rotate-icon">📱↻</div>
+        <h3>建议横屏游玩</h3>
+        <p>将手机横置可获得更宽广的 5×9 草坪与完整卡槽视野。</p>
+        <div class="rotate-actions">
+          <button id="rotate-fullscreen-btn" class="primary-btn" type="button">尝试全屏</button>
+          <button id="dismiss-rotate-btn" class="ghost-btn" type="button">继续竖屏游玩</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
