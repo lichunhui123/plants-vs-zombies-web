@@ -2,6 +2,7 @@ export type PlantType =
   | 'sunflower'
   | 'peashooter'
   | 'wallnut'
+  | 'tallnut'
   | 'snowpea'
   | 'repeater'
   | 'potatomine'
@@ -11,6 +12,7 @@ export type PlantType =
   | 'sunshroom'
   | 'gravebuster'
   | 'lilypad'
+  | 'tanglekelp'
   | 'threepeater';
 
 export interface PlantConfig {
@@ -40,9 +42,11 @@ export const PLANT_ORDER: PlantType[] = [
   'sunshroom',
   'puffshroom',
   'lilypad',
+  'tanglekelp',
   'gravebuster',
   'peashooter',
   'wallnut',
+  'tallnut',
   'potatomine',
   'snowpea',
   'repeater',
@@ -87,6 +91,17 @@ export const PLANT_CONFIGS: Record<PlantType, PlantConfig> = {
     accentColor: '#b57b42',
     summary: '高血量前排盾牌',
     description: '坚硬的外壳可以长时间阻挡僵尸前进，为后排射手争取宝贵输出时间。',
+  },
+  tallnut: {
+    type: 'tallnut',
+    name: '高坚果',
+    cost: 125,
+    cooldown: 24,
+    hp: 6500,
+    shortcut: 'H',
+    accentColor: '#8d5524',
+    summary: '超高血量并阻挡撑杆跳',
+    description: '高大厚重的终极防线！血量超过坚果墙两倍，且能直接撞停撑杆跳僵尸使其无法翻越。',
   },
   potatomine: {
     type: 'potatomine',
@@ -202,6 +217,18 @@ export const PLANT_CONFIGS: Record<PlantType, PlantConfig> = {
     accentColor: '#26a69a',
     summary: '水路种植底座',
     description: '泳池模式必备！只能放置在水面上，铺设后即可在荷叶上方种植任意陆地植物。',
+  },
+  tanglekelp: {
+    type: 'tanglekelp',
+    name: '缠绕水草',
+    cost: 25,
+    cooldown: 22,
+    hp: 300,
+    aquatic: true,
+    shortcut: 'K',
+    accentColor: '#1b5e20',
+    summary: '水路瞬杀拖入水底',
+    description: '泳池专属一次性水生陷阱！无需荷叶直接种在水面，遇水路僵尸立刻将其拖入水底秒杀。',
   },
   threepeater: {
     type: 'threepeater',

@@ -142,7 +142,11 @@ export class LawnGrid {
     const isWater = this.isWaterRow(row);
 
     if (plantType === 'lilypad') {
-      return isWater && this.lilyPads[row][col] === null;
+      return isWater && this.lilyPads[row][col] === null && this.cells[row][col] === null;
+    }
+
+    if (plantType === 'tanglekelp') {
+      return isWater && this.lilyPads[row][col] === null && this.cells[row][col] === null;
     }
 
     if (plantType === 'gravebuster') {

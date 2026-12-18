@@ -56,6 +56,9 @@ export function drawPlantSprite(
     case 'wallnut':
       drawWallnut(ctx, bob, hpRatio);
       break;
+    case 'tallnut':
+      drawTallNut(ctx, bob, hpRatio);
+      break;
     case 'potatomine':
       drawPotatoMine(ctx, age, opts?.armed ?? true, opts?.armProgress ?? 1);
       break;
@@ -84,6 +87,9 @@ export function drawPlantSprite(
       break;
     case 'lilypad':
       drawLilyPad(ctx, age);
+      break;
+    case 'tanglekelp':
+      drawTangleKelp(ctx, age);
       break;
     case 'threepeater':
       drawThreepeater(ctx, age, sway, bob, recoil);
@@ -884,4 +890,135 @@ function drawThreepeater(
 
     ctx.restore();
   });
+}
+
+function drawTallNut(
+  ctx: CanvasRenderingContext2D,
+  bob: number,
+  hpRatio: number,
+): void {
+  ctx.save();
+  ctx.translate(0, -6 + bob * 0.3);
+
+  const grad = ctx.createLinearGradient(-20, -34, 20, 32);
+  grad.addColorStop(0, '#c78a4a');
+  grad.addColorStop(0.65, '#a66b32');
+  grad.addColorStop(1, '#75461d');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(-18, -32);
+  ctx.bezierCurveTo(-24, -12, -25, 16, -18, 32);
+  ctx.quadraticCurveTo(0, 38, 18, 32);
+  ctx.bezierCurveTo(25, 16, 24, -12, 18, -32);
+  ctx.quadraticCurveTo(0, -40, -18, -32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#5a3414';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 242, 214, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(-8, -20, 6, 11, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (hpRatio < 0.66) {
+    ctx.strokeStyle = '#4a290f';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-14, -22);
+    ctx.lineTo(-5, -12);
+    ctx.lineTo(-10, -2);
+    ctx.stroke();
+  }
+  if (hpRatio < 0.35) {
+    ctx.beginPath();
+    ctx.moveTo(15, -16);
+    ctx.lineTo(7, -4);
+    ctx.lineTo(13, 10);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(-7.5, -10, 4.8, 5.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(7.5, -10, 4.8, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#1b1410';
+  ctx.beginPath();
+  ctx.arc(-6.8, -10, 2.3, 0, Math.PI * 2);
+  ctx.arc(8.2, -10, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#4a290f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-13, -17);
+  ctx.lineTo(-2, -15);
+  ctx.moveTo(13, -17);
+  ctx.lineTo(2, -15);
+  ctx.stroke();
+
+  if (hpRatio < 0.35) {
+    ctx.fillStyle = '#81d4fa';
+    ctx.beginPath();
+    ctx.ellipse(11, -3, 2.2, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = '#4a290f';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-6, 4);
+  ctx.lineTo(6, 4);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawTangleKelp(ctx: CanvasRenderingContext2D, age: number): void {
+  ctx.save();
+  ctx.translate(0, 8);
+
+  const ripple = 1 + Math.sin(age * 3.4) * 0.08;
+  ctx.strokeStyle = 'rgba(178, 235, 242, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 26 * ripple, 10 * ripple, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#1b5e20';
+  ctx.lineWidth = 6.5;
+  ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) {
+    const sway = Math.sin(age * 4 + i * 1.1) * 5;
+    ctx.beginPath();
+    ctx.moveTo(i * 6, 12);
+    ctx.quadraticCurveTo(i * 9 + sway, -4, i * 7 - sway * 0.6, -20 + Math.abs(i) * 4);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#2e7d32';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 17, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#0d3b13';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffeb3b';
+  ctx.beginPath();
+  ctx.ellipse(-6, -2, 3.6, 2.4, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(6, -2, 3.6, 2.4, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#1b1b1b';
+  ctx.beginPath();
+  ctx.arc(-5.5, -2, 1.3, 0, Math.PI * 2);
+  ctx.arc(5.5, -2, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
 }

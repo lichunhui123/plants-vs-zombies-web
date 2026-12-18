@@ -106,7 +106,8 @@ export class Renderer {
       }
     }
 
-    // 粒子特效
+    // 物理掉落物（路障/铁桶飞出、僵尸掉头与倒地）与粒子特效
+    this.drawDebris(ctx, engine);
     this.drawParticles(ctx, engine);
 
     // 阳光球（最上层，便于点击辨识）
@@ -513,6 +514,83 @@ export class Renderer {
     ctx.stroke();
 
     ctx.restore();
+  }
+
+  private drawDebris(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
+    for (const d of engine.particles.debris) {
+      const alpha = Math.min(1, (d.life / d.maxLife) * 1.6);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rotation);
+
+      if (d.kind === 'cone') {
+        ctx.fillStyle = '#fb8c00';
+        ctx.beginPath();
+        ctx.moveTo(-11, 6);
+        ctx.lineTo(0, -16);
+        ctx.lineTo(11, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#bf360c';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#fff8e1';
+        ctx.fillRect(-6, -6, 12, 3.5);
+      } else if (d.kind === 'bucket') {
+        ctx.fillStyle = '#90a4ae';
+        ctx.beginPath();
+        ctx.moveTo(-12, 8);
+        ctx.lineTo(-10, -11);
+        ctx.lineTo(10, -11);
+        ctx.lineTo(12, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#37474f';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(198, 40, 40, 0.75)';
+        ctx.fillRect(2, -10, 6, 8);
+      } else if (d.kind === 'head') {
+        const skin = d.chilled ? '#79c2e6' : '#94b07c';
+        const dark = d.chilled ? '#4682a6' : '#617a4e';
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        // 晕眩叉叉眼
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-7, -4);
+        ctx.lineTo(-3, 0);
+        ctx.moveTo(-3, -4);
+        ctx.lineTo(-7, 0);
+        ctx.moveTo(2, -4);
+        ctx.lineTo(6, 0);
+        ctx.moveTo(6, -4);
+        ctx.lineTo(2, 0);
+        ctx.stroke();
+      } else if (d.kind === 'body') {
+        // 无头西装/运动服向后倒地
+        const coat = d.chilled ? '#557a99' : d.isVaulter ? '#8e24aa' : '#6d5241';
+        const pants = d.chilled ? '#3d5870' : d.isVaulter ? '#512da8' : '#3d4f5c';
+        ctx.fillStyle = pants;
+        ctx.fillRect(-8, -14, 16, 14);
+        ctx.fillStyle = coat;
+        ctx.beginPath();
+        ctx.roundRect(-11, -38, 22, 26, 5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
   }
 
   private drawParticles(ctx: CanvasRenderingContext2D, engine: GameEngine): void {

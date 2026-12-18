@@ -304,4 +304,58 @@ describe('GameEngine 核心逻辑', () => {
     expect(shotRows.has(2)).toBe(true);
     expect(shotRows.has(3)).toBe(true);
   });
+
+  it('高坚果可撞停撑杆跳僵尸使其无法翻越，缠绕水草可将水路僵尸直接拖入水底', () => {
+    const engine = new GameEngine();
+    engine.startLevel(POOL_START_LEVEL_ID, ['tallnut', 'tanglekelp', 'peashooter']);
+    engine.sunManager.amount = 500;
+    engine.cooldowns.tallnut = 0;
+    engine.cooldowns.tanglekelp = 0;
+
+    // 1. 高坚果阻挡撑杆跳
+    expect(engine.tryPlantAt('tallnut', 1, 3)).toBe(true);
+    const tallnut = engine.grid.getPlant(1, 3)!;
+    const vaulter = engine.spawnZombie('polevaulter', 1);
+    vaulter.x = tallnut.x + 26;
+    expect(vaulter.hasPole).toBe(true);
+
+    engine.update(0.05);
+    expect(vaulter.hasPole).toBe(false);
+    expect(vaulter.vaulting).toBe(false);
+    expect(vaulter.x).toBeGreaterThanOrEqual(tallnut.x);
+
+    // 2. 缠绕水草只能种在水面，遇僵尸直接秒杀
+    expect(engine.tryPlantAt('tanglekelp', 0, 3)).toBe(false);
+    expect(engine.tryPlantAt('tanglekelp', 2, 4)).toBe(true);
+    const kelp = engine.grid.getPlant(2, 4)!;
+    const ducky = engine.spawnZombie('ducky', 2);
+    ducky.x = kelp.x + 30;
+
+    engine.update(0.05);
+    expect(ducky.alive).toBe(false);
+    expect(kelp.alive).toBe(false);
+  });
+
+  it('击破路障与击杀僵尸时会生成飞出护甲、掉头与倒地物理掉落物', () => {
+    const engine = new GameEngine();
+    engine.startLevel(1);
+    engine.sunManager.amount = 500;
+    engine.cooldowns.peashooter = 0;
+
+    expect(engine.tryPlantAt('peashooter', 2, 1)).toBe(true);
+    const cone = engine.spawnZombie('conehead', 2);
+    cone.x = LAWN_X + 3 * 78;
+    cone.armorHp = 10; // 1 颗豌豆即可打飞路障
+    cone.bodyHp = 10;  // 同一颗或下一颗即可击杀
+
+    for (let i = 0; i < 40 && cone.alive; i++) {
+      engine.update(0.05);
+    }
+
+    expect(cone.alive).toBe(false);
+    const kinds = new Set(engine.particles.debris.map((d) => d.kind));
+    expect(kinds.has('cone')).toBe(true);
+    expect(kinds.has('head')).toBe(true);
+    expect(kinds.has('body')).toBe(true);
+  });
 });

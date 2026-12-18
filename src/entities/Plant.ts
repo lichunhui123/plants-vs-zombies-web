@@ -18,6 +18,7 @@ export interface PlantActionCallbacks {
   hasZombieInRowAhead: (row: number, x: number, maxRangePx?: number) => boolean;
   hasZombieAtCell: (row: number, x: number, range: number) => boolean;
   tryDevourZombie: (row: number, x: number, range: number) => boolean;
+  tryDragZombieUnderwater: (row: number, x: number, range: number) => boolean;
 }
 
 export class Plant {
@@ -201,6 +202,17 @@ export class Plant {
 
       case 'lilypad':
         // 水路承托底座，无主动行为
+        break;
+
+      case 'tanglekelp': {
+        if (cb.tryDragZombieUnderwater(this.row, this.x, 54)) {
+          this.alive = false;
+        }
+        break;
+      }
+
+      case 'tallnut':
+        // 超高血量防御植物，被动阻挡撑杆跳
         break;
 
       case 'potatomine': {

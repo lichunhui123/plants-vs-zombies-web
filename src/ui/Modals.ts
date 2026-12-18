@@ -113,8 +113,8 @@ export class Modals {
         level.theme === 'night'
           ? ['sunshroom', 'puffshroom', 'gravebuster', 'wallnut', 'potatomine', 'snowpea', 'repeater', 'cherrybomb']
           : level.theme === 'pool'
-            ? ['sunflower', 'lilypad', 'peashooter', 'wallnut', 'snowpea', 'repeater', 'threepeater', 'cherrybomb']
-            : ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'snowpea', 'repeater', 'chomper', 'cherrybomb'];
+            ? ['sunflower', 'lilypad', 'tanglekelp', 'peashooter', 'tallnut', 'snowpea', 'threepeater', 'cherrybomb']
+            : ['sunflower', 'peashooter', 'wallnut', 'tallnut', 'potatomine', 'snowpea', 'repeater', 'cherrybomb'];
       this.draftDeck = preferred
         .filter((t) => level.unlockedPlants.includes(t))
         .slice(0, MAX_DECK_SIZE);

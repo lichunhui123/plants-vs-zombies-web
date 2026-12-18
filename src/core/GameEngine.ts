@@ -285,7 +285,7 @@ export class GameEngine {
     this.plantsPlanted++;
     this.selectedPlant = null;
 
-    if (this.grid.isWaterCell(row, col) && type === 'lilypad') {
+    if (this.grid.isWaterCell(row, col) && (type === 'lilypad' || type === 'tanglekelp')) {
       this.audio.playSplash();
       this.particles.spawnBurst(pos.x, pos.y + 14, '#80deea', 10, 90, 4);
     } else {
@@ -419,10 +419,32 @@ export class GameEngine {
           target.bodyHp = 0;
           target.armorHp = 0;
           target.alive = false;
-          this.handleZombieKilled(target);
+          this.handleZombieKilled(target, false);
           this.audio.playDevour();
           this.particles.spawnBurst(target.x, target.y - 10, '#ab47bc', 14, 120, 5);
           this.particles.spawnText(x + 18, target.y - 26, '一口吞噬!', '#e1bee7', 16);
+          return true;
+        },
+        tryDragZombieUnderwater: (row, x, range) => {
+          let target: Zombie | null = null;
+          let minDist = Infinity;
+          for (const z of this.zombies) {
+            if (!z.alive || z.vaulting || z.row !== row) continue;
+            const dist = Math.abs(z.x - x);
+            if (dist <= range && dist < minDist) {
+              minDist = dist;
+              target = z;
+            }
+          }
+          if (!target) return false;
+          target.bodyHp = 0;
+          target.armorHp = 0;
+          target.alive = false;
+          this.handleZombieKilled(target, false);
+          this.audio.playSplash();
+          this.particles.spawnBurst(target.x, target.y + 4, '#26c6da', 18, 145, 5);
+          this.particles.spawnBurst(target.x, target.y + 6, '#1b5e20', 10, 100, 4.5);
+          this.particles.spawnText(target.x, target.y - 24, '拖入水底!', '#80deea', 16);
           return true;
         },
       });
@@ -470,6 +492,13 @@ export class GameEngine {
             3.5,
           );
           if (hit.armorBroken) {
+            if (target.type === 'buckethead' || target.type === 'conehead') {
+              this.particles.spawnArmorFlyOff(
+                target.type === 'buckethead' ? 'bucket' : 'cone',
+                target.x,
+                target.y,
+              );
+            }
             this.particles.spawnBurst(
               target.x,
               target.y - 26,
@@ -506,15 +535,23 @@ export class GameEngine {
         continue;
       }
 
-      // 检查前方是否有植物可啃食（或撑杆跃过）
+      // 检查前方是否有植物可啃食（或撑杆跃过；高坚果可阻挡翻越！）
       const targetPlant = this.findPlantToEat(z);
       if (targetPlant) {
         if (z.hasPole) {
-          z.startVault(targetPlant.x);
-          this.audio.playVault();
-          this.particles.spawnText(z.x, z.y - 42, '撑杆跃过!', '#ce93d8', 14);
-          this.particles.spawnBurst(z.x, z.y + 18, '#bcaaa4', 8, 80, 3.5);
-          continue;
+          if (targetPlant.type === 'tallnut') {
+            // 高坚果直接撞停撑杆跳僵尸并打掉长杆
+            z.hasPole = false;
+            this.audio.playHit(false, true);
+            this.particles.spawnBurst(targetPlant.x + 16, targetPlant.y - 12, '#ffe082', 10, 105, 4);
+            this.particles.spawnText(targetPlant.x, targetPlant.y - 36, '撞停!', '#ffe082', 16);
+          } else {
+            z.startVault(targetPlant.x);
+            this.audio.playVault();
+            this.particles.spawnText(z.x, z.y - 42, '撑杆跃过!', '#ce93d8', 14);
+            this.particles.spawnBurst(z.x, z.y + 18, '#bcaaa4', 8, 80, 3.5);
+            continue;
+          }
         }
         z.eating = true;
         targetPlant.takeDamage(z.effectiveEatDps * dt);
@@ -682,9 +719,17 @@ export class GameEngine {
     this.grid.removePlant(row, col);
   }
 
-  private handleZombieKilled(zombie: Zombie): void {
+  private handleZombieKilled(zombie: Zombie, spawnDeathDebris = true): void {
     this.zombiesDefeated++;
-    this.particles.spawnBurst(zombie.x, zombie.y - 10, '#689f38', 12, 110, 5);
+    if (spawnDeathDebris) {
+      this.particles.spawnZombieDeath(
+        zombie.x,
+        zombie.y,
+        zombie.isChilled,
+        zombie.type === 'polevaulter',
+      );
+    }
+    this.particles.spawnBurst(zombie.x, zombie.y - 10, '#689f38', 10, 105, 4.5);
   }
 
   public getStats(): GameStats {
