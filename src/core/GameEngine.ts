@@ -9,9 +9,17 @@ import {
   ZOMBIE_SPAWN_X,
   type GameState,
 } from '../config/constants';
-import { ENDLESS_LEVEL, ENDLESS_LEVEL_ID, LEVELS, type LevelConfig } from '../config/levels';
+import {
+  BOWLING_LEVEL,
+  BOWLING_LEVEL_ID,
+  ENDLESS_LEVEL,
+  ENDLESS_LEVEL_ID,
+  LEVELS,
+  type LevelConfig,
+} from '../config/levels';
 import { PLANT_CONFIGS, type PlantType } from '../config/plants';
 import type { ZombieType } from '../config/zombies';
+import { BowlingNut } from '../entities/BowlingNut';
 import { LawnMower } from '../entities/LawnMower';
 import { ParticleSystem } from '../entities/Particle';
 import { Plant } from '../entities/Plant';
@@ -56,6 +64,7 @@ export class GameEngine {
 
   public zombies: Zombie[] = [];
   public projectiles: Projectile[] = [];
+  public bowlingNuts: BowlingNut[] = [];
   public mowers: LawnMower[] = [];
 
   public selectedPlant: PlantType | null = null;
@@ -85,11 +94,14 @@ export class GameEngine {
     this.audio.setBgmVolume(this.saveData.bgmVolume);
   }
 
+  private resolveLevel(levelId: number): LevelConfig {
+    if (levelId === ENDLESS_LEVEL_ID) return ENDLESS_LEVEL;
+    if (levelId === BOWLING_LEVEL_ID) return BOWLING_LEVEL;
+    return LEVELS.find((l) => l.id === levelId) ?? LEVELS[0];
+  }
+
   public prepareLevel(levelId: number): boolean {
-    const level =
-      levelId === ENDLESS_LEVEL_ID
-        ? ENDLESS_LEVEL
-        : LEVELS.find((l) => l.id === levelId) ?? LEVELS[0];
+    const level = this.resolveLevel(levelId);
     this.currentLevel = level;
     // 当可用植物超过卡槽上限时，进入开局自选植物卡槽阶段
     if (level.unlockedPlants.length > MAX_DECK_SIZE) {
@@ -102,10 +114,7 @@ export class GameEngine {
   }
 
   public startLevel(levelId: number, customDeck?: PlantType[]): void {
-    const level =
-      levelId === ENDLESS_LEVEL_ID
-        ? ENDLESS_LEVEL
-        : LEVELS.find((l) => l.id === levelId) ?? LEVELS[0];
+    const level = this.resolveLevel(levelId);
     this.currentLevel = level;
     this.activeDeck =
       customDeck && customDeck.length > 0
@@ -116,8 +125,8 @@ export class GameEngine {
     const waterRows = level.waterRows ?? [];
     this.grid.configure(rows, waterRows);
 
-    const isNight = level.theme === 'night';
-    this.sunManager.reset(level.initialSun, !isNight);
+    const skySun = level.theme !== 'night' && !level.bowling;
+    this.sunManager.reset(level.initialSun, skySun);
     this.waveManager.loadLevel(level);
     this.particles.clear();
 
@@ -128,6 +137,7 @@ export class GameEngine {
 
     this.zombies = [];
     this.projectiles = [];
+    this.bowlingNuts = [];
     this.mowers = Array.from({ length: rows }, (_, row) => {
       const center = this.grid.cellToCenter(row, 0);
       return new LawnMower(row, center.y, this.grid.isWaterRow(row));
@@ -137,17 +147,28 @@ export class GameEngine {
     for (const plantType of this.activeDeck) {
       // 樱桃炸弹与坚果墙开局给少量预热，基础植物开局即可直接种
       this.cooldowns[plantType] =
-        plantType === 'cherrybomb' ? 8 : plantType === 'wallnut' ? 4 : 0;
+        plantType === 'cherrybomb'
+          ? 8
+          : plantType === 'wallnut'
+            ? 4
+            : plantType === 'explodenut'
+              ? 5
+              : 0;
     }
 
-    this.selectedPlant = null;
+    this.selectedPlant = level.bowling ? 'bowlingnut' : null;
     this.shovelActive = false;
     this.screenShake = 0;
     this.zombiesDefeated = 0;
     this.plantsPlanted = 0;
 
     this.setState('PLAYING');
-    this.callbacks.onWaveBanner?.(`${level.name} · ${level.subtitle} — 准备防守！`, false);
+    this.callbacks.onWaveBanner?.(
+      level.bowling
+        ? '🎳 坚果保龄球 — 在红线左侧滚出坚果，弹射连击消灭僵尸！'
+        : `${level.name} · ${level.subtitle} — 准备防守！`,
+      false,
+    );
     this.callbacks.onHudSync?.();
   }
 
@@ -271,6 +292,29 @@ export class GameEngine {
   }
 
   public tryPlantAt(type: PlantType, row: number, col: number): boolean {
+    if (type === 'bowlingnut' || type === 'explodenut') {
+      if (!this.grid.isInside(row, col) || col > 2) return false;
+      if (!this.canSelectPlant(type)) return false;
+
+      const cfg = PLANT_CONFIGS[type];
+      const pos = this.grid.cellToCenter(row, col);
+      const nut = new BowlingNut(
+        this.nextEntityId++,
+        pos.x,
+        pos.y,
+        type === 'explodenut',
+      );
+      this.bowlingNuts.push(nut);
+      this.cooldowns[type] = cfg.cooldown;
+      this.plantsPlanted++;
+      this.selectedPlant = null;
+
+      this.audio.playPlant();
+      this.particles.spawnBurst(pos.x, pos.y + 18, '#8d6e63', 7, 75, 3.5);
+      this.callbacks.onHudSync?.();
+      return true;
+    }
+
     if (!this.grid.canPlace(row, col, type)) return false;
     if (!this.canSelectPlant(type)) return false;
 
@@ -519,6 +563,55 @@ export class GameEngine {
       }
     }
 
+    // 5.5 更新保龄球坚果滚动与弹射连击判定
+    const minY = this.grid.lawnY + 12;
+    const maxY = this.grid.lawnY + this.grid.lawnHeight - 12;
+    for (let i = this.bowlingNuts.length - 1; i >= 0; i--) {
+      const nut = this.bowlingNuts[i];
+      nut.update(dt, minY, maxY, CANVAS_WIDTH + 45);
+
+      if (nut.alive) {
+        for (const z of this.zombies) {
+          if (!z.alive || nut.hitZombieIds.has(z.id)) continue;
+          const dist = Math.hypot(nut.x - z.x, nut.y - z.y);
+          if (dist <= 38) {
+            if (nut.explosive) {
+              const cell = this.grid.pixelToCell(nut.x, nut.y) ?? { row: z.row, col: 4 };
+              this.triggerExplosion(cell.row, cell.col, 1.5, 1800, nut.x, nut.y);
+              nut.alive = false;
+              break;
+            } else {
+              nut.hitZombieIds.add(z.id);
+              const hit = z.takeDamage(380);
+              if (hit.armorBroken && (z.type === 'buckethead' || z.type === 'conehead')) {
+                this.particles.spawnArmorFlyOff(
+                  z.type === 'buckethead' ? 'bucket' : 'cone',
+                  z.x,
+                  z.y,
+                );
+              }
+              if (!z.alive) {
+                this.handleZombieKilled(z);
+              }
+              nut.bounceAfterHit(minY, maxY);
+              this.audio.playBowlingStrike(nut.hitCount);
+              this.particles.spawnBurst(z.x, z.y - 6, '#ffe082', 9, 120, 4);
+              if (nut.hitCount >= 4) {
+                this.particles.spawnText(nut.x, nut.y - 28, '🎳 全中 STRIKE!', '#ffeb3b', 19);
+              } else if (nut.hitCount >= 2) {
+                this.particles.spawnText(nut.x, nut.y - 24, `🎳 ${nut.hitCount}连击!`, '#ffe082', 16);
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      if (!nut.alive) {
+        this.bowlingNuts.splice(i, 1);
+      }
+    }
+
     // 6. 更新僵尸与啃食 / 除草机触发 / 失败判定
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];
@@ -619,10 +712,12 @@ export class GameEngine {
 
     // 9. 胜利判定：所有波次刷完且场上无存活僵尸
     if (this.waveManager.isAllSpawned() && this.zombies.length === 0) {
-      this.saveData = this.saveManager.markLevelCompleted(
-        this.currentLevel.id,
-        LEVELS.length,
-      );
+      if (!this.currentLevel.bowling) {
+        this.saveData = this.saveManager.markLevelCompleted(
+          this.currentLevel.id,
+          LEVELS.length,
+        );
+      }
       this.saveData = this.saveManager.addLeaderboardEntry({
         levelName: `${this.currentLevel.name} · ${this.currentLevel.subtitle}`,
         isEndless: false,

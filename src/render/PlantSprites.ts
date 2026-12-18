@@ -54,7 +54,11 @@ export function drawPlantSprite(
       drawShooter(ctx, sway, bob, recoil, '#38a849', '#1b5e20', false, true);
       break;
     case 'wallnut':
+    case 'bowlingnut':
       drawWallnut(ctx, bob, hpRatio);
+      break;
+    case 'explodenut':
+      drawExplodeNut(ctx, bob);
       break;
     case 'tallnut':
       drawTallNut(ctx, bob, hpRatio);
@@ -1019,6 +1023,46 @@ function drawTangleKelp(ctx: CanvasRenderingContext2D, age: number): void {
   ctx.arc(-5.5, -2, 1.3, 0, Math.PI * 2);
   ctx.arc(5.5, -2, 1.3, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.restore();
+}
+
+function drawExplodeNut(ctx: CanvasRenderingContext2D, bob: number): void {
+  ctx.save();
+  ctx.translate(0, 2 + bob * 0.4);
+
+  ctx.fillStyle = '#e53935';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 22, 27, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#7f0000';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 235, 59, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(-7, -10, 6, 10, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff9c4';
+  ctx.beginPath();
+  ctx.ellipse(-7, -5, 4.5, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(7, -5, 4.5, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.arc(-6.5, -5, 2.2, 0, Math.PI * 2);
+  ctx.arc(6.5, -5, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#4a0000';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-12, -12);
+  ctx.lineTo(-2, -9);
+  ctx.moveTo(12, -12);
+  ctx.lineTo(2, -9);
+  ctx.stroke();
 
   ctx.restore();
 }

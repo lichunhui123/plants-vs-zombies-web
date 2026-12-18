@@ -1,5 +1,6 @@
 import { MAX_DECK_SIZE, type GameState } from '../config/constants';
 import {
+  BOWLING_LEVEL_ID,
   ENDLESS_LEVEL_ID,
   LEVELS,
   NIGHT_START_LEVEL_ID,
@@ -24,6 +25,7 @@ export class Modals {
   private startBtn = document.getElementById('start-btn') as HTMLButtonElement;
   private nightBtn = document.getElementById('night-btn') as HTMLButtonElement;
   private poolBtn = document.getElementById('pool-btn') as HTMLButtonElement;
+  private bowlingBtn = document.getElementById('bowling-btn') as HTMLButtonElement;
   private endlessBtn = document.getElementById('endless-btn') as HTMLButtonElement;
   private endlessRecordEl = document.getElementById('endless-record')!;
   private almanacBtn = document.getElementById('almanac-btn') as HTMLButtonElement;
@@ -87,6 +89,10 @@ export class Modals {
     this.poolBtn.addEventListener('click', () => {
       this.selectedLevelId = POOL_START_LEVEL_ID;
       this.onPrepareLevel(POOL_START_LEVEL_ID);
+    });
+
+    this.bowlingBtn.addEventListener('click', () => {
+      this.onPrepareLevel(BOWLING_LEVEL_ID);
     });
 
     this.endlessBtn.addEventListener('click', () => {

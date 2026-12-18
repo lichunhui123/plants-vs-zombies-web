@@ -321,6 +321,14 @@ export class AudioManager {
     this.playTone(580, 740, 0.09, 'sine', 0.08, 0.05);
   }
 
+  /** 保龄球坚果撞击僵尸：清脆木球碰瓶声（连击音高递增） */
+  public playBowlingStrike(combo = 1): void {
+    const pitchBoost = Math.min(1.6, 1 + (combo - 1) * 0.14);
+    this.playTone(190 * pitchBoost, 95 * pitchBoost, 0.12, 'triangle', 0.22);
+    this.playTone(540 * pitchBoost, 320 * pitchBoost, 0.1, 'sine', 0.14, 0.015);
+    this.playFilteredNoise(0.08, 'bandpass', 1600 * pitchBoost, 1.8, 0.12, 600);
+  }
+
   /** 铁铲挖土金属声 */
   public playShovel(): void {
     this.playFilteredNoise(0.14, 'bandpass', 1400, 2.2, 0.12, 520);

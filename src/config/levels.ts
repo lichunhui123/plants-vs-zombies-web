@@ -22,9 +22,11 @@ export interface LevelConfig {
   hugeWaveTimes: number[]; // 触发"一大波僵尸正在接近"提示的时间点
   spawns: WaveSpawn[];
   endless?: boolean; // 是否为无尽生存模式
+  bowling?: boolean; // 是否为坚果保龄球小游戏模式
 }
 
 export const ENDLESS_LEVEL_ID = 99;
+export const BOWLING_LEVEL_ID = 98;
 export const NIGHT_START_LEVEL_ID = 6;
 export const POOL_START_LEVEL_ID = 8;
 
@@ -431,4 +433,52 @@ export const ENDLESS_LEVEL: LevelConfig = {
   hugeWaveTimes: [],
   spawns: [],
   endless: true,
+};
+
+export const BOWLING_LEVEL: LevelConfig = {
+  id: BOWLING_LEVEL_ID,
+  name: '坚果保龄球',
+  subtitle: '弹射连击小游戏',
+  theme: 'day',
+  initialSun: 0,
+  unlockedPlants: ['bowlingnut', 'explodenut'],
+  hugeWaveTimes: [32, 62],
+  bowling: true,
+  spawns: [
+    { time: 3, type: 'basic', row: 2 },
+    { time: 6, type: 'basic', row: 1 },
+    { time: 8.5, type: 'basic', row: 3 },
+    { time: 11, type: 'conehead', row: 2 },
+    { time: 14, type: 'basic', row: 0 },
+    { time: 15, type: 'basic', row: 4 },
+    { time: 18, type: 'conehead', row: 1 },
+    { time: 20, type: 'basic', row: 3 },
+    { time: 23, type: 'conehead', row: 4 },
+    { time: 25, type: 'basic', row: 0 },
+    { time: 27, type: 'buckethead', row: 2 },
+    // 第一大波保龄球狂欢
+    { time: 33, type: 'flag', row: 2 },
+    { time: 34, type: 'basic', row: 0 },
+    { time: 34.5, type: 'conehead', row: 1 },
+    { time: 35, type: 'basic', row: 3 },
+    { time: 35.5, type: 'conehead', row: 4 },
+    { time: 37, type: 'basic', row: 2 },
+    { time: 39, type: 'conehead', row: 0 },
+    { time: 41, type: 'buckethead', row: 3 },
+    { time: 44, type: 'polevaulter', row: 1 },
+    { time: 47, type: 'conehead', row: 4 },
+    { time: 50, type: 'buckethead', row: 2 },
+    { time: 53, type: 'basic', row: 0 },
+    { time: 55, type: 'conehead', row: 3 },
+    // 最终全中大波
+    { time: 63, type: 'flag', row: 2 },
+    { time: 64, type: 'buckethead', row: 0 },
+    { time: 64.5, type: 'conehead', row: 1 },
+    { time: 65, type: 'buckethead', row: 2 },
+    { time: 65.5, type: 'conehead', row: 3 },
+    { time: 66, type: 'buckethead', row: 4 },
+    { time: 68, type: 'basic', row: 1 },
+    { time: 69, type: 'basic', row: 3 },
+    { time: 71, type: 'conehead', row: 2 },
+  ],
 };

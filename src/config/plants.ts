@@ -13,7 +13,9 @@ export type PlantType =
   | 'gravebuster'
   | 'lilypad'
   | 'tanglekelp'
-  | 'threepeater';
+  | 'threepeater'
+  | 'bowlingnut'
+  | 'explodenut';
 
 export interface PlantConfig {
   type: PlantType;
@@ -242,5 +244,29 @@ export const PLANT_CONFIGS: Record<PlantType, PlantConfig> = {
     accentColor: '#43a047',
     summary: '同时向三行发射豌豆',
     description: '泳池防线核心主力！当自身及上下相邻三行任意一路出现僵尸时，同时向三条战线齐射豌豆。',
+  },
+  bowlingnut: {
+    type: 'bowlingnut',
+    name: '保龄球坚果',
+    cost: 0,
+    cooldown: 1.5,
+    hp: 9999,
+    damage: 380,
+    shortcut: '1',
+    accentColor: '#c68b4e',
+    summary: '滚动撞击并斜向弹射连击',
+    description: '坚果保龄球小游戏专属！在红线左侧滚出后高速撞飞僵尸，命中后斜向反弹可连续收割多路僵尸。',
+  },
+  explodenut: {
+    type: 'explodenut',
+    name: '爆炸坚果',
+    cost: 0,
+    cooldown: 6.5,
+    hp: 9999,
+    damage: 1800,
+    shortcut: '2',
+    accentColor: '#e53935',
+    summary: '滚动触碰引发 3×3 大爆炸',
+    description: '通体火红的保龄球王牌！滚出后一旦碰到僵尸立刻引爆周围 3×3 范围内的所有敌人。',
   },
 };

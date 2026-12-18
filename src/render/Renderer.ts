@@ -8,6 +8,7 @@ import {
 } from '../config/constants';
 import type { GameEngine } from '../core/GameEngine';
 import type { SunOrb } from '../core/SunManager';
+import type { BowlingNut } from '../entities/BowlingNut';
 import type { LawnMower } from '../entities/LawnMower';
 import type { Projectile } from '../entities/Projectile';
 import { drawPlantEntity, drawPlantSprite } from './PlantSprites';
@@ -106,7 +107,10 @@ export class Renderer {
       }
     }
 
-    // 物理掉落物（路障/铁桶飞出、僵尸掉头与倒地）与粒子特效
+    // 物理掉落物（路障/铁桶飞出、僵尸掉头与倒地）、保龄球坚果与粒子特效
+    for (const nut of engine.bowlingNuts) {
+      this.drawBowlingNut(ctx, nut);
+    }
     this.drawDebris(ctx, engine);
     this.drawParticles(ctx, engine);
 
@@ -252,6 +256,20 @@ export class Renderer {
       ctx.restore();
     }
 
+    // 坚果保龄球模式：在第 3 列绘制经典红色犯规发球线
+    if (engine.currentLevel.bowling) {
+      const foulX = LAWN_X + 3 * CELL_WIDTH;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(229, 57, 53, 0.88)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 6]);
+      ctx.beginPath();
+      ctx.moveTo(foulX, lawnY);
+      ctx.lineTo(foulX, lawnY + lawnHeight);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 氛围微光：白天阳光微尘 / 黑夜萤火虫
     ctx.save();
     const moteCount = isNight ? 14 : 8;
@@ -289,7 +307,11 @@ export class Renderer {
     }
 
     if (engine.selectedPlant) {
-      const canPlace = engine.grid.canPlace(row, col, engine.selectedPlant);
+      const isBowling =
+        engine.selectedPlant === 'bowlingnut' || engine.selectedPlant === 'explodenut';
+      const canPlace = isBowling
+        ? col <= 2
+        : engine.grid.canPlace(row, col, engine.selectedPlant);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.fillRect(LAWN_X, y, LAWN_WIDTH, cellHeight);
       ctx.fillRect(x, lawnY, CELL_WIDTH, lawnHeight);
@@ -512,6 +534,48 @@ export class Renderer {
     ctx.strokeStyle = '#f57f17';
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    ctx.restore();
+  }
+
+  private drawBowlingNut(ctx: CanvasRenderingContext2D, nut: BowlingNut): void {
+    ctx.save();
+    ctx.translate(nut.x, nut.y);
+
+    // 地面滚动阴影
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+    ctx.beginPath();
+    ctx.ellipse(0, 22, 22, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 旋转球体
+    ctx.rotate(nut.rotation);
+    ctx.fillStyle = nut.explosive ? '#e53935' : '#c68b4e';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = nut.explosive ? '#7f0000' : '#7c4d25';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 滚动高光与表情
+    ctx.fillStyle = nut.explosive
+      ? 'rgba(255, 235, 59, 0.4)'
+      : 'rgba(255, 240, 210, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(-7, -8, 6, 9, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-6, -4, 4, 0, Math.PI * 2);
+    ctx.arc(6, -4, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(-5, -4, 1.8, 0, Math.PI * 2);
+    ctx.arc(7, -4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }

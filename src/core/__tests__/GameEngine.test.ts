@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameEngine } from '../GameEngine';
 import { LAWN_X } from '../../config/constants';
 import {
+  BOWLING_LEVEL_ID,
   ENDLESS_LEVEL_ID,
   NIGHT_START_LEVEL_ID,
   POOL_START_LEVEL_ID,
@@ -357,5 +358,30 @@ describe('GameEngine 核心逻辑', () => {
     expect(kinds.has('cone')).toBe(true);
     expect(kinds.has('head')).toBe(true);
     expect(kinds.has('body')).toBe(true);
+  });
+
+  it('坚果保龄球模式仅允许在红线左侧发球，命中僵尸后斜向弹射并支持爆炸坚果清场', () => {
+    const engine = new GameEngine();
+    engine.startLevel(BOWLING_LEVEL_ID);
+
+    expect(engine.currentLevel.bowling).toBe(true);
+    expect(engine.sunManager.skySunEnabled).toBe(false);
+
+    // 红线右侧（col >= 3）禁止发球
+    expect(engine.tryPlantAt('bowlingnut', 2, 4)).toBe(false);
+    // 红线左侧发球成功
+    expect(engine.tryPlantAt('bowlingnut', 2, 1)).toBe(true);
+    expect(engine.bowlingNuts.length).toBe(1);
+
+    const z = engine.spawnZombie('basic', 2);
+    z.x = LAWN_X + 3 * 78;
+
+    for (let i = 0; i < 30 && z.alive; i++) {
+      engine.update(0.05);
+    }
+
+    expect(z.alive).toBe(false);
+    expect(engine.bowlingNuts[0].hitCount).toBeGreaterThanOrEqual(1);
+    expect(engine.bowlingNuts[0].vy).not.toBe(0);
   });
 });
